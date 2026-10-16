@@ -12,8 +12,6 @@ local function ljust(str, length, padChar)
 end
 
 local clientModules = {
-	'globals',
-	'net',
 	'util',
 	'draw',
 	'vgui/colors',
@@ -35,18 +33,14 @@ local clientModules = {
 }
 
 local serverModules = {
-	'globals',
-	'net',
 	'db',
-	'player_init',
+	'player_init'
 }
 
 local sharedModules = {
 	'lang',
 	'enums',
-	'tables',
-	'util',
-	'logger',
+	'logger'
 }
 
 TeraLib = {}
