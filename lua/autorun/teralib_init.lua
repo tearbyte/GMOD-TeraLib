@@ -14,8 +14,9 @@ end
 local clientModules = {
 	'globals',
 	'net',
-	'vgui',
+	'util',
 	'draw',
+	'vgui',
 }
 
 local serverModules = {

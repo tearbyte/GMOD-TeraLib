@@ -1,58 +1,41 @@
+function draw.DrawCalculatedMultilineText( lines, font, x, y, color, gap, xAlign )
+	font = font or 'TeraLibResizableFont'
+	gap = gap or draw.GetFontHeight( font ) * 1.2
+	color = color or color_white
 
---[[draw.WordsCache = {}
+	surface.SetFont( font )
+	surface.SetTextColor( color.r, color.g, color.b, color.a or 255 )
 
-function draw.CalcMultilineText( text, maxwidth, font )
-	local str = {}
-	local str_len = 0
-	local todraw = {}
-	surface.SetFont(font)
-	draw.WordsCache[font] = draw.WordsCache[font] or {}
-	draw.WordsCache[font][' '] = draw.WordsCache[font][' '] or surface.GetTextSize(' ')
-	local space_size = draw.WordsCache[font][' ']
-	-- Performance note:
-	-- Re-calculating word wrapping every frame increases draw cost by ~40–70%.
-	-- Safe to use in Tick/Paint hooks, but strongly discouraged.
-	-- Better: cache results and recalc only when text/font/resolution changes.
-	for ind, line in ipairs( string.Explode(" ", text) ) do
-		local size, _ = draw.WordsCache[font][line] or surface.GetTextSize(line)
-		draw.WordsCache[font][line] = size
-		str_len = str_len + size + space_size
-		if str_len + size >= maxwidth then
-			table.insert( todraw, table.concat( str, ' ' ) )
-			str_len = size
-			str = {}
+	local cy = y
+
+	if not xAlign or xAlign == TEXT_ALIGN_LEFT then
+		for i = 1, #lines do
+			surface.SetTextPos( x, cy )
+			surface.DrawText( lines[ i ] )
+			cy = cy + gap
 		end
-		table.insert( str, line )
+		return
 	end
-	table.insert( todraw, table.concat( str, ' ' ) )
-	return todraw
+
+	local mult = xAlign == TEXT_ALIGN_CENTER and 0.5 or 1
+	for i = 1, #lines do
+		local tw = surface.GetTextSize( lines[ i ] )
+		surface.SetTextPos( x - tw * mult, cy )
+		surface.DrawText( lines[ i ] )
+		cy = cy + gap
+	end
 end
 
 function draw.DrawMultilineText( text, font, x, y, maxwidth, color, gap, xAlign )
 	font = font or 'TeraLibResizableFont'
-	gap = gap or draw.GetFontHeight(font) * 1.2
-	for ind, str in draw.CalcMultilineText(text, maxwidth, font) do
-		draw.SimpleText( str, font, x, y + (ind - 1) * gap, color, xAlign )
-	end
+	draw.DrawCalculatedMultilineText(
+		TeraLib.util.WrapText( text, maxwidth, font ),
+		font, x, y, color, gap, xAlign
+	)
 end
 
-function draw.DrawCalculatedMultilineText( text, font, x, y, color, gap, xAlign )
-	font = font or 'TeraLibResizableFont'
-	gap = gap or draw.GetFontHeight(font) * 1.2
-	for ind, str in ipairs( text ) do
-		draw.SimpleText( str, font, x, y + (ind - 1) * gap, color, xAlign )
-	end
-end
-
-local pos = 0
-
-concommand.Add( 'test_draw', function()
+concommand.Add( 'teralib_test_draw', function()
 	if SERVER then return end
-
-	timer.Create( 'TeraLibTestDraw', 5, 0, function()
-		pos = ( pos + 1 ) % 5
-		print( pos + 1 )
-	end)
 
 	local fr = vgui.Create( 'DFrame' )
 	fr:SetSize( 400, 600 )
@@ -60,13 +43,13 @@ concommand.Add( 'test_draw', function()
 	fr:MakePopup()
 
 	local text = 'Этот текст должен отображать возможность TeraLib работать с текстом и автоматическим его переносом по строкам. Всё, что вы видите сейчас - это одна строка, переданная аргументом в функцию отрисовки и обработанная автоматически, никто переносы не расставлял'
-	
-	local calctext
+
+	local lines
 	local panel = vgui.Create( 'DPanel', fr )
 	panel:Dock( FILL )
-	function panel:Paint( w, h )
-		calctext = calctext or draw.CalcMultilineText( text, w, 'TeraLibResizableFont' )
-		if calctext then draw.DrawCalculatedMultilineText( calctext, nil, 5, 5, Color( 255, 255, 255 ), nil, pos + 1 ) end
-	end
 
-end)]]
+	function panel:Paint( w, h )
+		lines = lines or TeraLib.util.WrapText( text, w - 10, 'TeraLibResizableFont' )
+		draw.DrawCalculatedMultilineText( lines, nil, 5, 5, color_white )
+	end
+end )
