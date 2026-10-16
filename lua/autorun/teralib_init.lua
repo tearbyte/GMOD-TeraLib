@@ -1,4 +1,5 @@
-local function load(path, client)
+
+local function loadModule(path, client)
 	if CLIENT and not client then return end
 	if SERVER and client then AddCSLuaFile( 'teralib/' .. path .. '.lua' ) end
 	if SERVER and path:find('client') then return end
@@ -10,24 +11,25 @@ local function ljust(str, length, padChar)
 	return str .. string.rep(padChar, math.max(0, length - #str))
 end
 
-local client_patches = {
+local clientModules = {
 	'globals',
 	'lang',
 	'net',
 	'vgui',
-	'draw'
+	'draw',
 }
 
-local server_patches = {
+local serverModules = {
 	'globals',
 	'net',
-	'db'
+	'db',
 }
 
-local shared_patches = {
+local sharedModules = {
 	'enums',
 	'tables',
-	'util'
+	'util',
+	'logger',
 }
 
 TeraLib = {}
@@ -37,32 +39,34 @@ function TeraLib.PrintLoad( str )
 end
 
 print( '/¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯ TeraLib Loading ¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯\\')
+
+TeraLib.PrintLoad( 'Loading SHARED files...' )
+for k, v in ipairs( sharedModules ) do
+	TeraLib.PrintLoad( v .. '.lua' )
+	loadModule( v, true )
+end
+
 if SERVER then
 	resource.AddWorkshop( '3013984464' )
 
+	TeraLib.PrintLoad( '' )
+
 	TeraLib.PrintLoad( 'Loading SERVERSIDE files...' )
 
-	for k, v in pairs( server_patches ) do
+	for k, v in ipairs( serverModules ) do
 		TeraLib.PrintLoad( 'server/' .. v .. '.lua' )
-		load( 'server/' .. v, false )
+		loadModule( 'server/' .. v, false )
 	end
-
-	TeraLib.PrintLoad( '' )
-end
-
-TeraLib.PrintLoad( ( CLIENT and 'Loading' or 'Sending' ) ..' CLIENTSIDE files...' )
-for k, v in pairs( client_patches ) do
-	TeraLib.PrintLoad( 'client/' .. v .. '.lua' )
-	load( 'client/' .. v, true )
 end
 
 TeraLib.PrintLoad( '' )
-TeraLib.PrintLoad( 'Loading SHARED files...' )
-for k, v in pairs( shared_patches ) do
-	TeraLib.PrintLoad( v .. '.lua' )
-	load( v, true )
+
+TeraLib.PrintLoad( ( CLIENT and 'Loading' or 'Sending' ) .. ' CLIENTSIDE files...' )
+for k, v in ipairs( clientModules ) do
+	TeraLib.PrintLoad( 'client/' .. v .. '.lua' )
+	loadModule( 'client/' .. v, true )
 end
 
 print( '\\_________________ TeraLib ready! __________________/')
 
-hook.Run( 'TeraLib:Loaded' )
+hook.Run( 'TeraLib.Loaded' )

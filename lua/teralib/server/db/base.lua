@@ -2,10 +2,17 @@ local DRIVER = {}
 DRIVER.__index = DRIVER
 
 function DRIVER:New() -- This will FOR SURE be replaced, if everything is alright
-	error( 'TeraLib ERROR: No SQL driver connected. How did you even do that?')
+	TeraLib.Logger:Fatal( 'DB', 'No SQL driver connected. How did you even do that?' )
+	error( 'TeraLib FATAL: No SQL driver connected' )
 end
 
 function DRIVER:Connect()
+end
+
+function DRIVER:OnConnectionFailure( data )
+end
+
+function DRIVER:OnConnectionSuccess()
 end
 
 function DRIVER:MakeTable( table_name, fields, checkexists )
@@ -13,11 +20,11 @@ function DRIVER:MakeTable( table_name, fields, checkexists )
 	local isMySQL = self._type == TeraLib.DB.Types.MySQL
 	local values = ''
 	local len = #fields
-	for ind, data in pairs( fields ) do
-		local type = TeraLib.DB.DataTypes[ self._type ][ data.type ] or data.type
-		local default = TeraLib.DB.DataTypes[ self._type ][ data.default ] or data.default
+	for ind, data in ipairs( fields ) do
+		local dataType = TeraLib.DB.DataTypes[ self._type ][ data.type ] or data.type
+		local default = data.default
 
-		local value = self:Escape( data.name ) .. ' ' .. type .. ( data.len ~= nil and isMySQL and ( '(' .. data.len .. ')' ) or '' ) .. ' '
+		local value = self:Escape( data.name ) .. ' ' .. dataType .. ( data.len ~= nil and isMySQL and ( '(' .. data.len .. ')' ) or '' ) .. ' '
 		if data.unsigned then value = value .. 'UNSIGNED ' end
 		if not data.nullable then value = value .. 'NOT NULL ' end
 		if data.unique then value = value .. 'UNIQUE ' end
@@ -35,11 +42,7 @@ end
 function DRIVER:BuildQuery( query, args )
 	local count = 0
 
-	if #args < select( 2, query:gsub( '%?', '' ) ) then
-		print( 'TeraLib WARNING: BuildQuery: Not enough arguments for placeholders!' )
-	end
-
-	local q = query:gsub( '%?', function()
+	local q, amount = query:gsub( '?', function()
 		count = count + 1
 		local v = args[count]
 
@@ -48,7 +51,11 @@ function DRIVER:BuildQuery( query, args )
 		if isbool( v ) then return v and '1' or '0' end
 
 		return self:Escape( tostring( v ), true )
-	end)
+	end )
+
+	if #args < amount then
+		TeraLib.Logger:Warn( 'DB', 'BuildQuery: Not enough arguments for placeholders! Expected %d, got %d', amount, #args )
+	end
 
 	return q
 end
@@ -65,7 +72,7 @@ end
 function DRIVER:QueryMany( query, args, callback )
 
 	local queries = { TeraLib.DB.DataTypes[ self._type ].BeginWord }
-	for _, row in ipairs(args) do
+	for _, row in ipairs( args ) do
 		table.insert( queries, self:BuildQuery( query, row ) .. ';' )
 	end
 	table.insert( queries, 'COMMIT;' )
@@ -79,10 +86,6 @@ function DRIVER:Disconnect()
 end
 
 function DRIVER:Escape()
-end
-
-function DRIVER:CreateTransaction()
-	return
 end
 
 return DRIVER

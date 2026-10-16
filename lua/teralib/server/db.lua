@@ -82,20 +82,18 @@ function TeraLib.DB:Get( name )
 end
 
 function TeraLib.DB:New( db_data )
-	local db = self._activeDBDriver:New( db_data )
-	db:Connect()
-	return db
+	return self._activeDBDriver:New( db_data )
 end
 
 function TeraLib.DB:GetType()
 	return self.Type
 end
 
-local hasMySQLoo = false --util.IsBinaryModuleInstalled( 'mysqloo' )
-TeraLib.PrintLoad( 'MySQLoo is ' .. ( hasMySQLoo and '' or 'NOT ') .. 'installed' )
+local hasMySQLoo = util.IsBinaryModuleInstalled( 'mysqloo' )
+TeraLib.PrintLoad( 'MySQLoo is ' .. ( hasMySQLoo and '' or 'NOT ' ) .. 'installed' )
 
 if hasMySQLoo then
-	TeraLib.PrintLoad( 'Connecting MySQLoo driver...' )
+	TeraLib.PrintLoad( 'Loading MySQLoo driver...' )
 	TeraLib.DB._activeDBDriver = include( 'teralib/server/db/mysqloo.lua' )
 	goto setType
 end
@@ -108,7 +106,7 @@ if hasTMySQL then
 	goto setType
 end]]
 
-TeraLib.PrintLoad( 'Fallback to built-in SQL...' )
+TeraLib.PrintLoad( 'Fallback to built-in SQLite driver' )
 TeraLib.DB._activeDBDriver = include( 'teralib/server/db/sqlite.lua' )
 
 ::setType::
