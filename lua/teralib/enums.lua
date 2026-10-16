@@ -14,7 +14,8 @@ if CLIENT then
 
 	-- Window anims
 	ZEROTOFULL = 1
-	TVLIKE = 2
+	SHUTTER = 2
+	TVLIKE = 3
 
 	-- Switch/checkbox types
 	BOX = 1
