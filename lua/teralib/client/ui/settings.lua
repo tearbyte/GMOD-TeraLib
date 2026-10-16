@@ -237,7 +237,7 @@ end]]
 
 end]]
 
-hook.Add( 'TeraLib.vgui.Ready', '__TeraLib.InitSettingsCategories', function()
+TeraLib.OnReady( 'vgui', '__TeraLib.InitSettingsCategories', function()
 
 	local aboutPanel = vgui.Create( 'DPanel' )
 

@@ -95,4 +95,4 @@ function TeraLib.util.ClearWrapCache( font )
 	end
 end
 
-hook.Run( 'TeraLib.util.Ready' )
+TeraLib.SetReady( 'util' )

@@ -153,5 +153,5 @@ TeraLib.lang.uk = {
 	['nothing'] = 'А тут порожньо... Поки що',
 }
 
-hook.Run( 'TeraLib.lang.Ready' )
+TeraLib.SetReady( 'lang' )
 TeraLib.lang.Ready = true

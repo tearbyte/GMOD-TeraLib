@@ -31,7 +31,7 @@ local function TeraLibLoadGUI()
 
 	TeraLib.vgui.Settings =	TeraLib.vgui.SettingsWindow()
 
-	hook.Run( 'TeraLib.vgui.Ready' )
+	TeraLib.SetReady( 'vgui' )
 
 	TeraLib.vgui.Ready = true
 end

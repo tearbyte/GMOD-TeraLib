@@ -49,6 +49,35 @@ function TeraLib.PrintLoad( str )
 	print( '| ' .. ljust( str, 50 ) .. '|' )
 end
 
+local READY_HOOKS = {
+	loaded = 'TeraLib.Loaded',
+	lang = 'TeraLib.lang.Ready',
+	util = 'TeraLib.util.Ready',
+	vgui = 'TeraLib.vgui.Ready',
+}
+
+local readyPhases = {}
+
+function TeraLib.IsReady( phase )
+	return readyPhases[ phase ] == true
+end
+
+-- Calls fn right away if the phase is already reached, so subscribers don't depend on autorun load order.
+-- Stays subscribed, because some phases (vgui) are reached again on every reload
+function TeraLib.OnReady( phase, id, fn )
+
+	hook.Add( READY_HOOKS[ phase ], id, fn )
+	if readyPhases[ phase ] then fn() end
+
+end
+
+function TeraLib.SetReady( phase )
+
+	readyPhases[ phase ] = true
+	hook.Run( READY_HOOKS[ phase ] )
+
+end
+
 print( '/¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯ TeraLib Loading ¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯\\')
 
 TeraLib.PrintLoad( 'Loading SHARED files...' )
@@ -80,4 +109,4 @@ end
 
 print( '\\_________________ TeraLib ready! __________________/')
 
-hook.Run( 'TeraLib.Loaded' )
+TeraLib.SetReady( 'loaded' )
