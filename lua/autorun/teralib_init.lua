@@ -31,12 +31,14 @@ local clientModules = {
 	'vgui/wrappers',
 	'ui/settings',
 	'vgui',
+	'player_init',
 }
 
 local serverModules = {
 	'globals',
 	'net',
 	'db',
+	'player_init',
 }
 
 local sharedModules = {
