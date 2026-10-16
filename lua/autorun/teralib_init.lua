@@ -13,7 +13,6 @@ end
 
 local clientModules = {
 	'globals',
-	'lang',
 	'net',
 	'vgui',
 	'draw',
@@ -26,6 +25,7 @@ local serverModules = {
 }
 
 local sharedModules = {
+	'lang',
 	'enums',
 	'tables',
 	'util',

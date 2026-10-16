@@ -1,0 +1,157 @@
+
+TeraLib.lang = {}
+TeraLib.lang.Cache = TeraLib.lang.Cache or {} -- Клиентский кэш для защиты HUD'а
+
+local langVar = CLIENT and GetConVar('gmod_language') or nil
+
+local function GetCurLang()
+	if SERVER or not langVar then return 'en' end
+	return langVar:GetString()
+end
+
+function TeraLib.lang.GetPhrase( phrase, lang )
+	if not isstring( phrase ) then return phrase end
+
+	if CLIENT and TeraLib.lang.Cache[ phrase ] then
+		return TeraLib.lang.Cache[ phrase ]
+	end
+
+	if SERVER and isentity( lang ) and lang:IsPlayer() then
+		lang = lang:GetInfo( 'gmod_language' )
+	end
+
+	local targetLang = isstring( lang ) and lang or TeraLib.lang.cur or 'en'
+
+	local langTable = TeraLib.lang[ targetLang ]
+	local result = ( langTable and langTable[ phrase ] ) or ( TeraLib.lang.en and TeraLib.lang.en[ phrase ] ) or ( CLIENT and language.GetPhrase( phrase ) ) or phrase
+
+	if CLIENT then
+		TeraLib.lang.Cache[ phrase ] = result
+	end
+
+	return result
+end
+
+function TeraLib.lang.Add( lang, keyphrase, phrase )
+
+	TeraLib.lang[ lang ] = TeraLib.lang[ lang ] or {}
+
+	TeraLib.lang[ lang ][ keyphrase ] = phrase
+	if CLIENT then TeraLib.lang.Cache = {} end
+end
+
+TeraLib.lang.cur = GetCurLang()
+
+cvars.AddChangeCallback( 'gmod_language', function( _, _, newVal )
+	TeraLib.lang.cur = newVal
+	TeraLib.lang.Cache = {}
+	hook.Run( 'TeraLibReloadGUI' )
+end )
+
+TeraLib.lang.en = {
+	['TeraLib.poweredby'] = 'Powered by TeraLib',
+	['TeraLib.download'] = 'Create your own addon with TeraLib!',
+	['TeraLib.ClickToOpen'] = '<< Press one of the buttons on the left to select a page',
+	['TeraLib.Settings'] = 'TeraLib control',
+	['TeraLib.vgui'] = 'Appearance',
+	['TeraLib.BaseColor'] = 'Background color',
+	['TeraLib.SecondColor'] = 'Second background color',
+	['TeraLib.ButtonColor'] = 'Button color',
+	['TeraLib.HoverColor'] = 'Button hover color',
+	['TeraLib.Fraction'] = 'Button animation color',
+	['TeraLib.Selection'] = 'Active button color',
+	['TeraLib.ScrollPanel'] = 'Scroll panel background',
+	['TeraLib.ScrollHead'] = 'Scroll panel grip',
+	['TeraLib.SaveColors'] = 'Apply colors',
+	['TeraLib.BuiltInPresets'] = 'Built-In themes',
+	['TeraLib.UserPresets'] = 'User themes',
+	['TeraLib.LoadPreset'] = 'Load theme',
+	['TeraLib.LoadPresetAndReset'] = 'Apply theme',
+	['TeraLib.CheckBoxEnable'] = 'Enabled checkbox color',
+	['TeraLib.CheckBoxDisable'] = 'Disabled checkbox color',
+	['TeraLib.SavePreset'] = 'Save theme',
+	['TeraLib.RemovePreset'] = 'Remove theme',
+	['TeraLib.NewPreset'] = 'New theme',
+	['TeraLib.InsertName'] = 'Insert name',
+	['TeraLib.Create'] = 'Create',
+	['TeraLib.About'] = 'About TeraLib',
+	['TeraLib.Explanation'] = [[TeraLib is a Garry's Mod library that bundles unified subsystems for addon development: a shared set of themeable VGUI components, localisation, a database wrapper over SQLite/MySQL, and a logger.
+	For players this means a consistent, customisable look across every addon built on TeraLib - without replacing the stock Garry's Mod UI.
+	If you're a developer who'd like to use TeraLib in your own projects, the panel below links to the addon's Workshop page, where developer-oriented materials are collected.]],
+	['reset'] = 'Reset',
+	['noname'] = 'No Name',
+	['nothing'] = 'Nothing here but crickets... For now'
+}
+
+TeraLib.lang.ru = {
+	['TeraLib.poweredby'] = 'Создано с помощью TeraLib',
+	['TeraLib.download'] = 'Создать свой аддон с TeraLib!',
+	['TeraLib.ClickToOpen'] = '<< Нажмите на одну из клавиш слева для выбора страницы',
+	['TeraLib.Settings'] = 'Управление TeraLib',
+	['TeraLib.vgui'] = 'Внешний вид',
+	['TeraLib.BaseColor'] = 'Цвет фона',
+	['TeraLib.SecondColor'] = 'Доп цвет фона',
+	['TeraLib.ButtonColor'] = 'Цвет кнопки',
+	['TeraLib.HoverColor'] = 'Цвет при наведении',
+	['TeraLib.Fraction'] = 'Цвет анимации загрузки',
+	['TeraLib.Selection'] = 'Цвет активной кнопки',
+	['TeraLib.ScrollPanel'] = 'Фон панели прокрутки',
+	['TeraLib.ScrollHead'] = 'Цвет ручки прокрутки',
+	['TeraLib.SaveColors'] = 'Применить цвет',
+	['TeraLib.BuiltInPresets'] = 'Встроенные темы',
+	['TeraLib.UserPresets'] = 'Пользовательские темы',
+	['TeraLib.LoadPreset'] = 'Загрузить тему',
+	['TeraLib.LoadPresetAndReset'] = 'Применить тему',
+	['TeraLib.CheckBoxEnable'] = 'Цвет активного тумблера',
+	['TeraLib.CheckBoxDisable'] = 'Цвет выключенного тумблера',
+	['TeraLib.SavePreset'] = 'Сохранить тему',
+	['TeraLib.RemovePreset'] = 'Удалить тему',
+	['TeraLib.NewPreset'] = 'Создать тему',
+	['TeraLib.InsertName'] = 'Введите название',
+	['TeraLib.Create'] = 'Создать',
+	['TeraLib.About'] = 'О TeraLib',
+	['TeraLib.Explanation'] = [[TeraLib - библиотека для Garry's Mod с унифицированными подсистемами для разработки аддонов: общий набор VGUI-компонентов с настраиваемыми темами, локализация, работа с базой данных поверх SQLite/MySQL и логгер.
+	Для игрока это означает единообразный и настраиваемый интерфейс во всех аддонах, использующих TeraLib, - без подмены стандартных элементов Garry's Mod.
+	Если вы разработчик и хотите использовать TeraLib в своих проектах, на панели ниже - ссылка на Workshop-страницу аддона с материалами для разработчиков.]],
+	['reset'] = 'Сбросить',
+	['noname'] = 'Без названия',
+	['nothing'] = 'А тута пусто... Пока',
+}
+
+TeraLib.lang.uk = {
+	['TeraLib.poweredby'] = 'Створено за допомогою TeraLib',
+	['TeraLib.download'] = 'Створити свій аддон з TeraLib!',
+	['TeraLib.ClickToOpen'] = '<< Натисніть на одну з кнопок ліворуч для вибору сторінки',
+	['TeraLib.Settings'] = 'Керування TeraLib',
+	['TeraLib.vgui'] = 'Зовнішній вигляд',
+	['TeraLib.BaseColor'] = 'Колір фону',
+	['TeraLib.SecondColor'] = 'Дод. колір фону',
+	['TeraLib.ButtonColor'] = 'Колір кнопки',
+	['TeraLib.HoverColor'] = 'Колір при наведенні',
+	['TeraLib.Fraction'] = 'Колір анімації завантаження',
+	['TeraLib.Selection'] = 'Колір активної кнопки',
+	['TeraLib.ScrollPanel'] = 'Фон панелі прокрутки',
+	['TeraLib.ScrollHead'] = 'Колір ручки прокрутки',
+	['TeraLib.SaveColors'] = 'Застосувати колір',
+	['TeraLib.BuiltInPresets'] = 'Вбудовані теми',
+	['TeraLib.UserPresets'] = 'Користувацькі теми',
+	['TeraLib.LoadPreset'] = 'Завантажити тему',
+	['TeraLib.LoadPresetAndReset'] = 'Застосувати тему',
+	['TeraLib.CheckBoxEnable'] = 'Колір активного перемикача',
+	['TeraLib.CheckBoxDisable'] = 'Колір вимкненого перемикача',
+	['TeraLib.SavePreset'] = 'Зберегти тему',
+	['TeraLib.RemovePreset'] = 'Видалити тему',
+	['TeraLib.NewPreset'] = 'Створити тему',
+	['TeraLib.InsertName'] = 'Введіть назву',
+	['TeraLib.Create'] = 'Створити',
+	['TeraLib.About'] = 'Про TeraLib',
+	['TeraLib.Explanation'] = [[TeraLib - бібліотека для Garry's Mod з уніфікованими підсистемами для розробки аддонів: спільний набір VGUI-компонентів з налаштовуваними темами, локалізація, робота з базою даних поверх SQLite/MySQL та логер.
+	Для гравця це означає однаковий і налаштовуваний інтерфейс у всіх аддонах, що використовують TeraLib, - без підміни стандартних елементів Garry's Mod.
+	Якщо ви розробник і хочете використовувати TeraLib у своїх проєктах, на панелі нижче - посилання на Workshop-сторінку аддона з матеріалами для розробників.]],
+	['reset'] = 'Скинути',
+	['noname'] = 'Без назви',
+	['nothing'] = 'А тут порожньо... Поки що',
+}
+
+hook.Run( 'TeraLib.lang.Ready' )
+TeraLib.lang.Ready = true
