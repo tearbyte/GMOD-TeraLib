@@ -1,6 +1,5 @@
 
-TeraLib = TeraLib or {}
-TeraLib.vgui = TeraLib.vgui or {}
+TeraLib.vgui = {}
 
 if CLIENT then
 

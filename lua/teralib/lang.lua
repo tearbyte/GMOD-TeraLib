@@ -2,7 +2,7 @@
 local DEFAULT_LANG = 'en'
 
 TeraLib.lang = {}
-TeraLib.lang.cache = TeraLib.lang.cache or {} -- Client-side cache to protect the HUD
+TeraLib.lang.cache = {} -- Client-side cache to protect the HUD
 
 local langVar = CLIENT and GetConVar( 'gmod_language' ) or nil
 
