@@ -52,19 +52,8 @@ function PANEL:SetupFromData( data )
 
 	self:SetColor( TeraLib.util.InvertColor( self.bgColor ) )
 
-	-- Dock margins (must be set before Dock)
-	if data.dockMargin then
-		self:DockMargin( data.dockMargin[ 1 ], data.dockMargin[ 2 ], data.dockMargin[ 3 ], data.dockMargin[ 4 ] )
-	end
+	TeraLib.vgui.ApplyBaseData( self, data )
 
-	if data.dock then self:Dock( data.dock ) end
-
-	if data.dockPadding then
-		self:DockPadding( data.dockPadding[ 1 ], data.dockPadding[ 2 ], data.dockPadding[ 3 ], data.dockPadding[ 4 ] )
-	end
-
-	if data.size then self:SetSize( data.size.x, data.size.y ) end
-	if data.pos then self:SetPos( data.pos.x, data.pos.y ) end
 	if data.font then self:SetFont( data.font ) end
 	if data.options then self:AddChoices( data.options ) end
 	if data.OnSelect then self.OnSelect = data.OnSelect end

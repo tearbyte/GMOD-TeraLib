@@ -81,19 +81,12 @@ end
 ]]--
 function PANEL:SetupFromData( data )
 
-	-- Dock margins (must be set before Dock; right margin reserved for scrollbar)
+	TeraLib.vgui.ApplyBaseData( self, data )
+
+	-- Right margin is reserved for the scrollbar
 	if data.dockMargin then
 		self:DockMargin( data.dockMargin[ 1 ], data.dockMargin[ 2 ], TeraLib.util.ScrW( SCROLLBAR_RIGHT_MARGIN ), data.dockMargin[ 4 ] )
 	end
-
-	if data.dock then self:Dock( data.dock ) end
-
-	if data.dockPadding then
-		self:DockPadding( data.dockPadding[ 1 ], data.dockPadding[ 2 ], data.dockPadding[ 3 ], data.dockPadding[ 4 ] )
-	end
-
-	if data.size then self:SetSize( data.size.x, data.size.y ) end
-	if data.pos then self:SetPos( data.pos.x, data.pos.y ) end
 
 	local scrollbar = self:GetVBar()
 	TeraLib.vgui.StyleScrollbar( scrollbar, {

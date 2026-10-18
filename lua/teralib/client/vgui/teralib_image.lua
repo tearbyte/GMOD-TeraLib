@@ -26,15 +26,8 @@ local PANEL = {}
 ]]--
 function PANEL:SetupFromData( data )
 
-	-- Dock (must be set first)
-	if data.dock then self:Dock( data.dock ) end
+	TeraLib.vgui.ApplyBaseData( self, data )
 
-	-- Dock margins
-	if data.dockMargin then
-		self:DockMargin( data.dockMargin[ 1 ], data.dockMargin[ 2 ], data.dockMargin[ 3 ], data.dockMargin[ 4 ] )
-	end
-
-	if data.size then self:SetSize( data.size.x, data.size.y ) end
 	if data.image then self:SetImage( data.image ) end
 	if data.material then self:SetMaterial( data.material ) end
 

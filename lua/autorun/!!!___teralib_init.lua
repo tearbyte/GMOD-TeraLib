@@ -21,6 +21,7 @@ local CLIENT_MODULES = {
 	'util',
 	'draw',
 	'vgui/colors',
+	'vgui/base',
 	'vgui/teralib_label',
 	'vgui/teralib_image',
 	'vgui/teralib_colorablebutton',

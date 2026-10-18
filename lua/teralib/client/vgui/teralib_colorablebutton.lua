@@ -208,17 +208,12 @@ function PANEL:SetupFromData( data )
 	-- Default alignment
 	data.alignment = data.alignment or ALIGN_CENTER
 
+	TeraLib.vgui.ApplyBaseData( self, data )
+
 	-- Base parameters from Label
 	if data.text then self:SetText( data.text ) end
-	if data.size then self:SetSize( data.size.x, data.size.y ) end
-	if data.pos then self:SetPos( data.pos.x, data.pos.y ) end
 	if data.font then self:SetFont( data.font ) end
 	self:SetContentAlignment( data.alignment )
-	if data.dock then self:Dock( data.dock ) end
-
-	if data.dockMargin then
-		self:DockMargin( data.dockMargin[ 1 ], data.dockMargin[ 2 ], data.dockMargin[ 3 ], data.dockMargin[ 4 ] )
-	end
 
 	-- Colors
 	if data.buttonColor then self.color = data.buttonColor end

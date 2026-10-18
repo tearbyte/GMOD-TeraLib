@@ -36,14 +36,8 @@ end
 ]]--
 function PANEL:SetupFromData( data )
 
-	if data.dock then self:Dock( data.dock ) end
+	TeraLib.vgui.ApplyBaseData( self, data )
 
-	if data.dockMargin then
-		self:DockMargin( data.dockMargin[ 1 ], data.dockMargin[ 2 ], data.dockMargin[ 3 ], data.dockMargin[ 4 ] )
-	end
-
-	if data.size then self:SetSize( data.size.x, data.size.y ) end
-	if data.pos then self:SetPos( data.pos.x, data.pos.y ) end
 	if data.font then self:SetFont( data.font ) end
 	if data.placeholder then self:SetPlaceholderText( data.placeholder ) end
 	if data.text then self:SetValue( data.text ) end

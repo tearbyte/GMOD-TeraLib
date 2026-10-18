@@ -75,7 +75,8 @@ end
 ]]--
 function PANEL:SetupFromData( data )
 
-	if data.dock then self:Dock( data.dock ) end
+	TeraLib.vgui.ApplyBaseData( self, data )
+
 	if data.background then self:SetBackgroundColor( data.background ) end
 
 	if not data.font then return end
