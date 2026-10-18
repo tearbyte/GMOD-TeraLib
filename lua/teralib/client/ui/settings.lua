@@ -153,7 +153,7 @@ function TeraLib.vgui.ShowSettings( page )
 	-- Console command passes the player as the first argument
 	page = ( isnumber( page ) or isstring( page ) ) and page or 1
 	TeraLib.vgui.settings:Show()
-	TeraLib.vgui.settings:OpenPage( page or 1 )
+	TeraLib.vgui.settings:OpenPage( page )
 
 end
 

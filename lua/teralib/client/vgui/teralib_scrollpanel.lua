@@ -45,8 +45,6 @@ end
 ]]--
 function PANEL:SetupFromData( data )
 
-	if not data then return end
-
 	-- Dock margins (must be set before Dock; right margin reserved for scrollbar)
 	if data.dockMargin then
 		self:DockMargin( data.dockMargin[ 1 ], data.dockMargin[ 2 ], TeraLib.util.ScrW( SCROLLBAR_RIGHT_MARGIN ), data.dockMargin[ 4 ] )

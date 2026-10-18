@@ -45,8 +45,6 @@ end
 ]]--
 function PANEL:SetupFromData( data )
 
-	if not data then return end
-
 	if data.sort ~= nil then self:SetSortItems( data.sort ) end
 
 	-- Background color (and invert for text)

@@ -75,8 +75,6 @@ end
 ]]--
 function PANEL:SetupFromData( data )
 
-	if not data then return end
-
 	if data.dock then self:Dock( data.dock ) end
 	if data.background then self:SetBackgroundColor( data.background ) end
 

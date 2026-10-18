@@ -73,11 +73,3 @@ function TeraLib.logger:SetMinLevel( level )
 	self:Info( 'Logger', 'Minimum log level set to %s', self.prefixes[ level ] )
 
 end
-
-if not TeraLib.PrintLoad then
-
-	function TeraLib.PrintLoad( message )
-		TeraLib.logger:Info( 'Core', message )
-	end
-
-end

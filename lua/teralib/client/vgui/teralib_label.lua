@@ -48,8 +48,6 @@ end
 ]]--
 function PANEL:SetupFromData( data )
 
-	if not data then return end
-
 	if data.text then self:SetText( data.text ) end
 	if data.size then self:SetSize( data.size.x, data.size.y ) end
 	if data.pos then self:SetPos( data.pos.x, data.pos.y ) end

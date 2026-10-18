@@ -70,8 +70,6 @@ end
 ]]--
 function PANEL:SetupFromData( data )
 
-	if not data then return end
-
 	-- Get size from parent if not specified
 	if not data.size then
 		data.size = {}
@@ -141,10 +139,7 @@ end
 	@param text string - new title text (nil clears it)
 ]]--
 function PANEL:SetTitle( text )
-
-	if not ( self.canvas and self.canvas.title ) then return end
 	self.canvas.title:SetText( text or '' )
-
 end
 
 --[[
@@ -176,8 +171,6 @@ end
 		- defaultTab: any - optional key into the array selected on creation
 ]]--
 function PANEL:SetSheets( buttons )
-
-	if not self.list then return end
 
 	self.list.buttons = {}
 	self.list:Clear()
@@ -227,8 +220,6 @@ end
 ]]--
 function PANEL:AddSheets( buttons )
 
-	if not self.list then return end
-
 	local doClick = makeDoClick( self )
 
 	-- Add new buttons
@@ -266,7 +257,6 @@ end
 ]]--
 function PANEL:OpenPage( index )
 
-	if not self.list then return end
 	local button = self.list.buttons[ index ]
 	if not button then return end
 

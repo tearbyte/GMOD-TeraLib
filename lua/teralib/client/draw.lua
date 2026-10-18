@@ -51,8 +51,6 @@ end
 
 concommand.Add( 'teralib_test_draw', function()
 
-	if SERVER then return end
-
 	local fr = vgui.Create( 'DFrame' )
 	fr:SetSize( TEST_FRAME_WIDTH, TEST_FRAME_HEIGHT )
 	fr:Center()

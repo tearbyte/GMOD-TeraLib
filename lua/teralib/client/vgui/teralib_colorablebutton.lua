@@ -204,8 +204,6 @@ end
 ]]--
 function PANEL:SetupFromData( data )
 
-	if not data then return end
-
 	-- Default alignment
 	data.alignment = data.alignment or ALIGN_CENTER
 
@@ -214,7 +212,7 @@ function PANEL:SetupFromData( data )
 	if data.size then self:SetSize( data.size.x, data.size.y ) end
 	if data.pos then self:SetPos( data.pos.x, data.pos.y ) end
 	if data.font then self:SetFont( data.font ) end
-	if data.alignment then self:SetContentAlignment( data.alignment ) end
+	self:SetContentAlignment( data.alignment )
 	if data.dock then self:Dock( data.dock ) end
 
 	if data.dockMargin then

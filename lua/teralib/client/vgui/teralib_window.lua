@@ -50,7 +50,7 @@ local ANIMS = {
 	-- ZEROTOFULL
 	function( self )
 
-		local frt = TeraLib.vgui.LastFrameTime / ( self.animTime or DEFAULT_ANIM_TIME )
+		local frt = TeraLib.vgui.LastFrameTime / self.animTime
 		local ox, oy = self.opennessX, self.opennessY
 
 		if self.open then
@@ -82,7 +82,7 @@ local ANIMS = {
 	-- SHUTTER
 	function( self )
 
-		local frt = TeraLib.vgui.LastFrameTime / ( self.animTime or DEFAULT_ANIM_TIME )
+		local frt = TeraLib.vgui.LastFrameTime / self.animTime
 		local ox, oy = self.opennessX, self.opennessY
 		local targetW, targetH = self.size[ 1 ], self.size[ 2 ]
 		local minOy = targetH > 0 and ( TeraLib.util.ScrH( MIN_FRAME_HEIGHT_PX ) / targetH ) or 0
@@ -120,7 +120,7 @@ local ANIMS = {
 	-- TVLIKE
 	function( self )
 
-		local frt = TeraLib.vgui.LastFrameTime / ( self.animTime or DEFAULT_ANIM_TIME )
+		local frt = TeraLib.vgui.LastFrameTime / self.animTime
 		local ox, oy = self.opennessX, self.opennessY
 		local targetW, targetH = self.size[ 1 ], self.size[ 2 ]
 		local minOy = targetH > 0 and ( TeraLib.util.ScrH( MIN_FRAME_HEIGHT_PX ) / targetH ) or 0
@@ -211,8 +211,6 @@ end
 		- dontHide: boolean - keep the window visible right after creation
 ]]--
 function PANEL:SetupFromData( data )
-
-	if not data then return end
 
 	-- Size
 	if data.size then

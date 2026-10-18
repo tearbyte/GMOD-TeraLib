@@ -30,7 +30,7 @@ function TeraLib.lang.GetPhrase( phrase, lang )
 	end
 
 	local langTable = TeraLib.lang[ targetLang ]
-	local result = ( langTable and langTable[ phrase ] ) or ( TeraLib.lang.en and TeraLib.lang.en[ phrase ] ) or ( CLIENT and language.GetPhrase( phrase ) ) or phrase
+	local result = ( langTable and langTable[ phrase ] ) or TeraLib.lang.en[ phrase ] or ( CLIENT and language.GetPhrase( phrase ) ) or phrase
 
 	if useCache then
 		TeraLib.lang.cache[ phrase ] = result

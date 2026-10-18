@@ -26,8 +26,6 @@ local PANEL = {}
 ]]--
 function PANEL:SetupFromData( data )
 
-	if not data then return end
-
 	-- Dock (must be set first)
 	if data.dock then self:Dock( data.dock ) end
 

@@ -46,22 +46,21 @@ end
 
 --[[
 	Apply styling and custom Paint to a header column.
-	On modern GMod, DListView_Column is a DPanel containing a Header DButton,
-	on older builds the column itself is a DButton; this handles both.
+	DListView_Column is a DPanel containing a Header DButton.
 	@param column Panel - DListView_Column instance
 	@param listView Panel - parent TeraLibListView
 ]]--
 local function applyStyleToColumn( column, listView )
 
-	local header = column.Header or column
+	local header = column.Header
 
-	if header.SetFont then header:SetFont( listView.lineFont ) end
-	if header.SetTextInset then header:SetTextInset( TeraLib.util.ScrW( TEXT_INSET_X ), 0 ) end
+	header:SetFont( listView.lineFont )
+	header:SetTextInset( TeraLib.util.ScrW( TEXT_INSET_X ), 0 )
 
 	function header:Paint( w, h )
 		local color = listView.headerColor
 		if self:IsHovered() then color = listView.headerHoverColor end
-		if self.IsDown and self:IsDown() then color = listView.selectionColor end
+		if self:IsDown() then color = listView.selectionColor end
 
 		draw.RoundedBox( 0, 0, 0, w, h, color )
 	end
@@ -69,8 +68,6 @@ local function applyStyleToColumn( column, listView )
 	function header:UpdateColours( skin )
 		self:SetTextStyleColor( listView.invertedTextColor )
 	end
-
-	if header == column then return end
 
 	-- Make sure the column wrapper does not draw its own skinned background behind the header
 	function column:Paint( w, h ) end
@@ -98,8 +95,6 @@ local function applyStyleToLine( line, listView )
 		self:SetTextStyleColor( listView.invertedTextColor )
 	end
 
-	if not line.Columns then return end
-
 	for _, cell in pairs( line.Columns ) do
 		if not cell.SetFont then continue end
 		cell:SetFont( listView.lineFont )
@@ -112,8 +107,6 @@ end
 	@param scrollbar Panel - DVScrollBar instance
 ]]--
 local function applyStyleToScrollbar( scrollbar )
-
-	if not IsValid( scrollbar ) then return end
 
 	local lineBkgColor = TeraLib.vgui.appearance.scrollTrack
 	local buttonColor = TeraLib.vgui.appearance.button
@@ -190,8 +183,6 @@ end
 		- OnRowRightClick: function( self, lineId, line )
 ]]--
 function PANEL:SetupFromData( data )
-
-	if not data then return end
 
 	if data.dockMargin then
 		self:DockMargin( data.dockMargin[ 1 ], data.dockMargin[ 2 ], data.dockMargin[ 3 ], data.dockMargin[ 4 ] )

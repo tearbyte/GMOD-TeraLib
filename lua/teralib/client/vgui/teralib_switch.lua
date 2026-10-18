@@ -111,8 +111,6 @@ end
 ]]--
 function PANEL:SetupFromData( data )
 
-	if not data then return end
-
 	-- Switch type
 	data.type = data.type or DEFAULT_SWITCH_TYPE
 	self.switchType = data.type
