@@ -1,0 +1,804 @@
+# TeraLib — API Reference
+
+Модули: [Core](#core) · [Logger](#logger) · [Lang](#lang) · [Enums](#enums) · [DB](#db) · [PlayerInit](#playerinit) · [Util](#util) · [Draw](#draw) · [VGUI](#vgui)
+
+---
+
+## Core
+
+Загрузчик: `lua/autorun/!!!___teralib_init.lua`. Файлы `lua/autorun/` всех аддонов загружаются по алфавиту имени файла; префикс `!!!___` (`!` идёт в ASCII раньше цифр, букв и `_`) ставит TeraLib первой, чтобы её API и локализация были доступны остальным аддонам уже при их загрузке. Не переименовывайте файл без префикса.
+
+Порядок загрузки модулей: shared (`lang`, `enums`, `logger`) → server (`db`, `player_init`) → client.
+
+| Имя | Описание |
+|---|---|
+| `TeraLib` | Глобальная таблица библиотеки |
+| `TeraLib.WORKSHOP_ID` | ID аддона в Steam Workshop |
+| `TeraLib.PrintLoad( str )` | Печать строки в рамке лога загрузки |
+| `TeraLib.OnReady( phase, id, fn )` | Подписка на фазу готовности (см. ниже) |
+| `TeraLib.IsReady( phase )` | Достигнута ли фаза |
+| `TeraLib.SetReady( phase )` | Отметить фазу достигнутой и вызвать её хук (внутреннее) |
+
+### Фазы готовности
+
+TeraLib грузится раньше других аддонов, поэтому её Ready-хуки, вызываемые при загрузке, срабатывают до того, как чужой код успеет сделать `hook.Add`, — обычная подписка их просто пропустит. `TeraLib.OnReady` решает это: если фаза уже достигнута, `fn` вызывается сразу, и в любом случае функция остаётся подписанной на хук фазы (фаза `vgui` повторяется при каждой перезагрузке GUI).
+
+```lua
+TeraLib.OnReady( 'vgui', 'MyAddon.Menu', function()
+	TeraLib.vgui.settings:AddCategory( 'My addon', vgui.Create( 'DPanel' ) )
+end )
+```
+
+| Фаза | Хук | Сторона | Когда достигается |
+|---|---|---|---|
+| `lang` | `TeraLib.lang.Ready` | shared | Загружены встроенные переводы |
+| `util` | `TeraLib.util.Ready` | client | Загружен `TeraLib.util` |
+| `loaded` | `TeraLib.Loaded` | shared | Загружены все модули |
+| `vgui` | `TeraLib.vgui.Ready` | client | GUI создан (`InitPostEntity`) и после каждой перезагрузки GUI |
+
+Хуки сохранены для совместимости, но подписываться на них напрямую не рекомендуется.
+
+> **Устройство и планы.** Имена хуков фаз — локальная таблица `READY_HOOKS` в `lua/autorun/!!!___teralib_init.lua`, флаги — локальная `readyPhases` там же. Новая фаза = строка в `READY_HOOKS` + вызов `TeraLib.SetReady( 'имя' )` в нужном месте.
+>
+> Сейчас все фазы, кроме `vgui`, достигаются прямо во время загрузки файлов — так задумано: благодаря префиксу загрузчика модули (в частности локализация) готовы раньше чужих аддонов. При переделке инициализации можно сдвигать момент вызова `SetReady` (например, в `Initialize`), не трогая подписчиков: `OnReady` работает одинаково при любом порядке.
+>
+> Известные нюансы: при autorefresh файла с вызовом `OnReady` уже пройденная фаза вызовет `fn` повторно (например, вкладки настроек продублируются до `teralib_reload_gui`); autorefresh `!!!___teralib_init.lua` сбрасывает все флаги вместе с таблицей `TeraLib`.
+
+---
+
+## Logger
+
+Уровневый цветной вывод в консоль. Таблица: `TeraLib.logger`. Файл: `lua/teralib/logger.lua` (shared).
+
+Рекомендации по выбору уровня — в [LOGGER_GUIDE.md](LOGGER_GUIDE.md).
+
+| Метод | Описание |
+|---|---|
+| `TeraLib.logger:Debug( category, message, ... )` | Уровень `DEBUG` |
+| `TeraLib.logger:Info( category, message, ... )` | Уровень `INFO` |
+| `TeraLib.logger:Warn( category, message, ... )` | Уровень `WARN` |
+| `TeraLib.logger:Error( category, message, ... )` | Уровень `ERROR`, выводит stack trace |
+| `TeraLib.logger:Fatal( category, message, ... )` | Уровень `FATAL`, выводит stack trace |
+| `TeraLib.logger:Log( level, category, message, ... )` | Вывод с произвольным уровнем |
+| `TeraLib.logger:SetMinLevel( level )` | Минимальный выводимый уровень (по умолчанию `INFO`) |
+| `TeraLib.logger.minLevel` | Текущий минимальный уровень (поле, меняйте через `SetMinLevel`) |
+
+`message` — строка формата `string.format`, `...` — её аргументы. Форматирование выполняется только если уровень проходит фильтр, но сами аргументы вычисляются всегда.
+
+Уровни: `TeraLib.logger.levels` — `DEBUG = 1`, `INFO = 2`, `WARN = 3`, `ERROR = 4`, `FATAL = 5`.
+
+Формат строки:
+```
+[TeraLib] 12:34:56: DB:MySQL [ERROR]: Connection failed: ...
+```
+
+---
+
+## Lang
+
+Подсистема локализации. Таблица: `TeraLib.lang`. Файл: `lua/teralib/lang.lua` (shared).
+
+В отличие от стандартного `language.*`, модуль доступен и на сервере — например, для формирования уведомлений на серверной стороне. Клиентский язык синхронизируется с конваром `gmod_language`.
+
+### `TeraLib.lang.GetPhrase( phrase [, lang] )`
+
+Возвращает локализованную строку для ключа `phrase`.
+
+Порядок поиска:
+1. Клиентский кэш `TeraLib.lang.cache` (только клиент и только для текущего языка)
+2. `TeraLib.lang[lang]` — переданный или текущий язык (`TeraLib.lang.cur`)
+3. `TeraLib.lang.en` — английский фолбэк
+4. Стандартная `language.GetPhrase` (только клиент)
+5. Сам ключ `phrase`
+
+| Параметр | Тип | Описание |
+|---|---|---|
+| `phrase` | `string` | Ключ фразы. Не-строка возвращается как есть |
+| `lang` | `string` \| `Player` | Опциональный код языка (`'ru'`, `'en'`, …). По умолчанию — текущий. На сервере можно передать игрока — язык возьмётся из его `gmod_language` |
+
+**Возвращает:** `string`
+
+---
+
+### `TeraLib.lang.Add( lang, keyPhrase, phrase )`
+
+Регистрирует перевод для указанного языка и сбрасывает клиентский кэш.
+
+| Параметр | Тип | Описание |
+|---|---|---|
+| `lang` | `string` | Код языка (`'ru'`, `'en'`, …) |
+| `keyPhrase` | `string` | Ключ |
+| `phrase` | `string` | Локализованная строка |
+
+---
+
+### Встроенные языки
+
+| Код | Описание |
+|---|---|
+| `en` | Английский (фолбэк) |
+| `ru` | Русский |
+| `uk` | Украинский |
+
+---
+
+### Поля и хуки
+
+| Имя | Описание |
+|---|---|
+| `TeraLib.lang.cur` | Текущий код языка (на сервере всегда `'en'`) |
+| `TeraLib.lang.cache` | Клиентский кэш фраз |
+| Фаза `lang` | Встроенные переводы загружены — `TeraLib.OnReady( 'lang', id, fn )` |
+| Хук `TeraLib.vgui.Reload` | Вызывается при смене `gmod_language`, перестраивает GUI |
+
+---
+
+## Enums
+
+Файл: `lua/teralib/enums.lua`. Глобальные константы, только клиент.
+
+| Группа | Константы |
+|---|---|
+| Типы кнопок | `BASIC = 1`, `TRANSPARENT = 2` |
+| Анимации fraction | `LEFTTORIGHT = 1`, `SIDETOCENTER = 2`, `CENTERTOSIDE = 3`, `DOWNTOTOP = 4` (для стиля 5 «бегущая полоска» константы нет) |
+| Анимации окна | `ZEROTOFULL = 1`, `SHUTTER = 2`, `TVLIKE = 3` |
+| Типы тумблеров | `BOX = 1`, `SQUARE = 2`, `ROUND = 3` (покрывают только стили 1–3 из 6) |
+
+---
+
+## DB
+
+Обёртка над БД с единым API для SQLite и MySQL. Таблица: `TeraLib.db`. Файлы: `lua/teralib/server/db.lua`, `lua/teralib/server/db/` (только сервер).
+
+Драйвер выбирается при загрузке: если установлен бинарный модуль `mysqloo` — MySQL, иначе встроенный SQLite.
+
+### `TeraLib.db`
+
+| Имя | Описание |
+|---|---|
+| `TeraLib.db:New( config )` | Создаёт экземпляр БД активного драйвера |
+| `TeraLib.db:GetDriver()` | Активный драйвер (класс) |
+| `TeraLib.db:GetType()` | Тип драйвера: `TeraLib.db.types.SQLITE` (`1`) или `TeraLib.db.types.MYSQL` (`2`) |
+| `TeraLib.db:Register( name, db )` | Сохраняет экземпляр под именем |
+| `TeraLib.db:Get( name )` | Возвращает сохранённый экземпляр |
+| `TeraLib.db.dataTypes` | Таблицы преобразования типов полей для каждого драйвера |
+
+`config` для MySQL: `{ host, user, pass, database, port }`. SQLite конфиг игнорирует.
+
+### Методы экземпляра
+
+| Метод | Описание |
+|---|---|
+| `db:Connect()` | Подключиться. Для SQLite сразу вызывает `OnConnectionSuccess` |
+| `db:Disconnect()` | Отключиться (MySQL) |
+| `db:Query( query [, args] [, callback] )` | Асинхронный запрос |
+| `db:KAQuery( query [, args] [, callback] )` | Запрос с повторами (MySQL: до `MAX_RETRIES = 5` при обрывах соединения, дедлоках и т.п.) |
+| `db:QuerySync( query, args )` | Синхронный запрос, возвращает результат. На MySQL блокирует сервер — не использовать |
+| `db:QueryMany( query, argsList [, callback] )` | Выполняет `query` для каждого набора аргументов из `argsList` в одной транзакции |
+| `db:MakeTable( name, fields [, checkExists] )` | Кроссплатформенный `CREATE TABLE` |
+| `db:BuildQuery( query, args )` | Подставляет `args` в плейсхолдеры `?` |
+| `db:Escape( str [, forceNormal] )` | Экранирует строку и оборачивает в кавычки. MySQL по умолчанию — в бэктики (идентификатор), с `forceNormal` — в `'` |
+
+Колбэк: `function( results, err )`. На SQLite запрос фактически синхронный, колбэк получает только `results` — `nil` и при ошибке, и при пустом результате (ошибка логируется автоматически).
+
+`BuildQuery`: `nil` → `NULL`, числа — как есть, `bool` → `1`/`0`, остальное экранируется. Если аргументов меньше, чем `?`, пишет `WARN`.
+
+### Поля `MakeTable`
+
+```lua
+db:MakeTable( 'players', {
+	{ name = 'id', type = 'INT', unsigned = true, autoincrement = true, primarykey = true },
+	{ name = 'steamid', type = 'VARCHAR', len = 32, unique = true },
+	{ name = 'money', type = 'BIGINT', default = 0 },
+	{ name = 'note', type = 'TEXT', nullable = true },
+}, true )
+```
+
+| Ключ | Описание |
+|---|---|
+| `name` | Имя поля |
+| `type` | Тип; автоматически преобразуется через `dataTypes` под драйвер |
+| `len` | Длина (только MySQL) |
+| `unsigned` | `UNSIGNED` |
+| `nullable` | Разрешить `NULL` (по умолчанию `NOT NULL`) |
+| `unique` | `UNIQUE` |
+| `autoincrement` | `AUTO_INCREMENT` (только MySQL) |
+| `primarykey` | `PRIMARY KEY` |
+| `default` | Значение `DEFAULT` (подставляется как есть) |
+
+### Колбэки и хуки драйвера
+
+| Имя | Описание |
+|---|---|
+| `db:OnConnectionSuccess()` | Переопределяемый колбэк успешного подключения |
+| `db:OnConnectionFailure( err )` | Переопределяемый колбэк ошибки подключения |
+| Хук `TeraLib.db.Connected` | MySQL: `( connection )` — соединение установлено |
+| Хук `TeraLib.db.Failed` | MySQL: `( connection, err )` — ошибка подключения |
+
+### Пример
+
+```lua
+local db = TeraLib.db:New( { host = '127.0.0.1', user = 'root', pass = '', database = 'gmod', port = 3306 } )
+TeraLib.db:Register( 'MyAddon', db )
+
+function db:OnConnectionSuccess()
+	self:Query( 'SELECT * FROM players WHERE steamid = ?', { '76561198000000000' }, function( results, err )
+		if err then return end
+		PrintTable( results )
+	end )
+end
+
+db:Connect()
+```
+
+---
+
+## PlayerInit
+
+Файлы: `lua/teralib/client/player_init.lua`, `lua/teralib/server/player_init.lua`.
+
+Клиент после `InitPostEntity` отправляет net-сообщение `TeraLib.playerInit.FullyInitialized`, сервер один раз на подключение вызывает хук:
+
+| Хук | Аргументы | Описание |
+|---|---|---|
+| `TeraLib.PlayerFullyInitialized` | `ply` | Игрок полностью загрузился и может принимать net-сообщения |
+
+---
+
+## Util
+
+Таблица: `TeraLib.util`. Файл: `lua/teralib/client/util.lua` (только клиент).
+
+Размеры задаются относительно базового разрешения 1920×1080.
+
+| Имя | Описание |
+|---|---|
+| `TeraLib.util.ScrW( width )` | Пересчёт ширины из 1920 в текущее разрешение |
+| `TeraLib.util.ScrH( height )` | Пересчёт высоты из 1080 в текущее разрешение |
+| `TeraLib.util.centerX`, `centerY` | Центр экрана |
+| `TeraLib.util.WrapText( text, maxWidth, font )` | Разбивает текст на строки по ширине. Учитывает `\n`. Ширины слов кэшируются по шрифту. Возвращает массив строк |
+| `TeraLib.util.ClearWrapCache( [font] )` | Сбрасывает кэш ширин слов для шрифта или целиком |
+| `TeraLib.util.InvertColor( color )` | Возвращает инвертированный цвет (без альфы) |
+| Фаза `util` | Модуль загружен — `TeraLib.OnReady( 'util', id, fn )` |
+
+При смене разрешения (`OnScreenSizeChanged`) значения пересчитываются и вызывается хук `TeraLib.vgui.Reload`.
+
+---
+
+## Draw
+
+Расширение стандартного `draw.*`. Файл: `lua/teralib/client/draw.lua`.
+
+### `draw.DrawCalculatedMultilineText( lines, font, x, y, color, gap, xAlign )`
+
+Отрисовывает уже разбитый на строки массив текста.
+
+| Параметр | Тип | По умолчанию | Описание |
+|---|---|---|---|
+| `lines` | `table` | — | Массив строк (например, результат `TeraLib.util.WrapText`) |
+| `font` | `string` | `TeraLib.vgui.DEFAULT_FONT` | Шрифт |
+| `x` | `number` | — | X-позиция |
+| `y` | `number` | — | Y-позиция начала первой строки |
+| `color` | `Color` | `color_white` | Цвет текста |
+| `gap` | `number` | `FontHeight * 1.2` | Вертикальный шаг между строками |
+| `xAlign` | `number` | `TEXT_ALIGN_LEFT` | Выравнивание: `TEXT_ALIGN_LEFT`, `TEXT_ALIGN_CENTER`, `TEXT_ALIGN_RIGHT` |
+
+> Перенос строк — дорогая операция. В `Paint` считайте `lines` один раз и пересчитывайте только при изменении размера.
+
+---
+
+### `draw.DrawMultilineText( text, font, x, y, maxWidth, color, gap, xAlign )`
+
+Переносит текст по `maxWidth` через `TeraLib.util.WrapText` и вызывает `DrawCalculatedMultilineText`. Параметры те же, плюс `text` (исходная строка) и `maxWidth` (максимальная ширина строки в пикселях).
+
+Конкоманда `teralib_test_draw` открывает демо-окно с переносом текста.
+
+---
+
+## VGUI
+
+### Общая концепция
+
+Все компоненты создаются через `vgui.Create( 'TeraLib...' )` или через враппер `TeraLib.vgui.*( data )`.
+Каждый компонент принимает единую таблицу `data` в методе `SetupFromData( data )`.
+
+> **Рекомендуется** создавать элементы через враппер `TeraLib.vgui.*( data )`. Он создаёт панель с родителем `data.parent`, вызывает `SetupFromData` и возвращает готовый объект.
+
+Общие поля раскладки `dockMargin`, `dock`, `dockPadding`, `size` и `pos` разбирает `TeraLib.vgui.ApplyBaseData( panel, data )`. Её вызывают все компоненты, кроме `TeraLibWindow` и `TeraLibPropertySheetVertical`, у которых `size`/`pos` обрабатываются особым образом. Функцию можно использовать и в собственных компонентах:
+
+```lua
+function PANEL:SetupFromData( data )
+	TeraLib.vgui.ApplyBaseData( self, data )
+	-- собственные поля компонента
+end
+```
+
+Файлы: `lua/teralib/client/vgui.lua`, `lua/teralib/client/vgui/`.
+
+Шрифт по умолчанию: `TeraLib.vgui.DEFAULT_FONT` = `'TeraLibResizableFont'` (Roboto-Bold, 18px относительно 1080p).
+
+---
+
+### Тема — `TeraLib.vgui.appearance`
+
+Цвета темы хранятся в `TeraLib.vgui.appearance` и загружаются при старте.
+Настройки сохраняются в `DATA/teralib_settings.json`.
+
+| Поле | Тип | Описание |
+|---|---|---|
+| `background` | `Color` | Фон окна и страниц |
+| `surface` | `Color` | Поверхность: заголовок окна, сайдбар, канвас вкладок, ComboBox, строки ListView |
+| `surfaceAlt` | `Color` | Альтернативная поверхность: шапка и чётные строки ListView |
+| `button` | `Color` | Цвет кнопки |
+| `buttonHover` | `Color` | Цвет кнопки при наведении |
+| `accent` | `Color` | Акцент: анимация кнопок, позиция прокрутки |
+| `active` | `Color` | Цвет активного/выбранного элемента |
+| `scrollTrack` | `Color` | Дорожка полосы прокрутки |
+| `scrollGrip` | `Color` | Ползунок полосы прокрутки |
+| `switchOn` | `Color` | Включённый переключатель |
+| `switchOff` | `Color` | Выключенный переключатель |
+| `anim` | `number` | Анимация окна по умолчанию (`ZEROTOFULL`, `SHUTTER`, `TVLIKE`) |
+| `presetData` | `table` | Содержимое файла настроек (`cur`, `presets`) |
+| `basicPresetData` | `table` | Встроенные темы (сейчас — «Sublime Text 3») |
+
+---
+
+### `TeraLib.vgui.SaveColors( colors )`
+
+Применяет и сохраняет цвета темы в файл. `colors` — таблица `{ [ключ темы] = Color }`, отсутствующие ключи сохраняют текущие значения.
+
+```lua
+TeraLib.vgui.SaveColors( { background = Color( 30, 30, 30 ), accent = Color( 0, 150, 255 ) } )
+```
+
+---
+
+### `TeraLib.vgui.ReloadColors()`
+
+Загружает цвета из файла, а при его отсутствии — умолчания темы «Sublime Text 3».
+
+---
+
+### Глобальные переменные анимации (обновляются каждый кадр)
+
+| Поле | Диапазон | Описание |
+|---|---|---|
+| `TeraLib.vgui.lastFrameTime` | `number` | Время последнего кадра (`FrameTime()`) |
+| `TeraLib.vgui.second` | `0..1` | Нормализованное время внутри текущей секунды |
+| `TeraLib.vgui.sineWave` | `-1..1` | Синусоида с периодом 1 секунда |
+| `TeraLib.vgui.pulseWave` | `0..1` | Абсолютный синус — «пульс» с периодом 1 секунда |
+
+---
+
+### Окно настроек
+
+Создаётся при загрузке GUI. Файл: `lua/teralib/client/ui/settings.lua`. Встроенные вкладки: «О TeraLib» и «Внешний вид» (редактор цветов темы; «Применить» сохраняет цвета и перезагружает GUI). Также доступно из меню «Desktop» (контекстное меню, C).
+
+| Имя | Описание |
+|---|---|
+| `TeraLib.vgui.settings` | Workspace окна настроек |
+| `TeraLib.vgui.settings:AddCategory( name, panel )` | Добавить вкладку |
+| `TeraLib.vgui.settings:OpenPage( index )` | Открыть вкладку по индексу или названию |
+| `TeraLib.vgui.ShowSettings( [page] )` | Показать окно на вкладке `page` — индекс или название (по умолчанию 1) |
+| `TeraLib.vgui.SettingsWindow()` | Создать новое окно настроек (вызывается автоматически) |
+
+Свои вкладки добавляются в фазе `vgui`:
+
+```lua
+TeraLib.OnReady( 'vgui', 'MyAddon.Settings', function()
+	local panel = vgui.Create( 'DPanel' )
+	TeraLib.vgui.settings:AddCategory( 'My addon', panel )
+end )
+```
+
+---
+
+### Хуки и конкоманды VGUI
+
+| Имя | Описание |
+|---|---|
+| Фаза `vgui` | GUI инициализирован (после `InitPostEntity` и при каждой перезагрузке) — `TeraLib.OnReady( 'vgui', id, fn )` |
+| Хук `TeraLib.vgui.Reload` | Вызовите `hook.Run( 'TeraLib.vgui.Reload' )` для перезагрузки GUI: перечитываются цвета, удаляются окна из `TeraLib.vgui.windows`, пересоздаётся окно настроек |
+| `TeraLib.vgui.windows` | Все созданные `TeraLibWindow` (регистрируются автоматически) — удаляются при перезагрузке GUI |
+| `teralib_settings` | Конкоманда: открыть окно настроек |
+| `teralib_reload_gui` | Конкоманда: перезагрузить GUI |
+
+---
+
+## Компоненты VGUI
+
+---
+
+### TeraLibLabel
+
+**Базовый класс:** `DLabel`
+
+**Враппер:** `TeraLib.vgui.Label( data )`
+
+Текстовая метка с поддержкой `SetupFromData`.
+
+#### `SetupFromData( data )`
+
+| Ключ | Тип | Описание |
+|---|---|---|
+| `text` | `string` | Текст метки |
+| `size` | `{x, y}` | Размер |
+| `pos` | `{x, y}` | Позиция |
+| `font` | `string` | Шрифт |
+| `alignment` | `number` | Выравнивание содержимого (1–9, раскладка нумпада) |
+| `dock` | `number` | Режим стыковки (`FILL`, `TOP`, …) |
+| `dockMargin` | `{l, t, r, b}` | Внешние отступы стыковки |
+| `dockPadding` | `{l, t, r, b}` | Внутренние отступы |
+
+---
+
+### TeraLibImage
+
+**Базовый класс:** `DImage`
+
+**Враппер:** `TeraLib.vgui.Image( data )`
+
+#### `SetupFromData( data )`
+
+| Ключ | Тип | Описание |
+|---|---|---|
+| `dock` | `number` | Режим стыковки |
+| `dockMargin` | `{l, t, r, b}` | Внешние отступы |
+| `dockPadding` | `{l, t, r, b}` | Внутренние отступы |
+| `size` | `{x, y}` | Размер |
+| `pos` | `{x, y}` | Позиция |
+| `image` | `string` | Путь к текстуре (`'icon16/world.png'`) |
+| `material` | `IMaterial` | Прямое присвоение материала (имеет приоритет над `image`) |
+
+---
+
+### TeraLibColorableButton
+
+**Базовый класс:** `DLabel`
+
+**Враппер:** `TeraLib.vgui.ColorableButton( data )`
+
+Кнопка с настраиваемыми цветами, 2 типами отрисовки (заливка / контур) и 5 стилями анимации `fraction`.
+
+#### `SetupFromData( data )`
+
+| Ключ | Тип | Описание |
+|---|---|---|
+| `text` | `string` | Текст кнопки |
+| `font` | `string` | Шрифт |
+| `size` | `{x, y}` | Размер |
+| `pos` | `{x, y}` | Позиция |
+| `alignment` | `number` | Выравнивание текста (по умолчанию `5` — по центру) |
+| `dock` | `number` | Режим стыковки |
+| `dockMargin` | `{l, t, r, b}` | Внешние отступы |
+| `dockPadding` | `{l, t, r, b}` | Внутренние отступы |
+| `buttonColor` | `Color` | Базовый цвет фона |
+| `hoverColor` | `Color` | Цвет при наведении |
+| `fractionColor` | `Color` | Цвет анимационного оверлея |
+| `selectColor` | `Color` | Цвет состояния «выбрано» |
+| `DoClick` | `function(self)` | Обработчик клика (звук проигрывается автоматически) |
+| `disable` | `boolean` | Отключить кнопку (визуально затемняется, клик блокируется) |
+| `noBgColor` | `boolean` | Использовать контурный тип отрисовки вместо заливки |
+| `fractionType` | `number 1..5` | Стиль анимации оверлея (см. ниже) |
+| `fractionOnHover` | `boolean` | Анимировать fraction при наведении |
+| `type` | `number` | `1` — заливка fraction, `>1` — контурная fraction |
+| `think` | `function(self)` | Кастомный `Think` |
+
+#### Стили анимации `fractionType`
+
+| № | Описание |
+|---|---|
+| 1 | Слева направо |
+| 2 | С краёв к центру |
+| 3 | От центра к краям |
+| 4 | Снизу вверх |
+| 5 | Бегущая полоска |
+
+#### `SetEnabled( enable: boolean )`
+
+Включает или отключает кнопку. При отключении клик блокируется, цвета затемняются; при включении восстанавливаются исходные цвет и обработчик клика.
+
+---
+
+### TeraLibSwitch
+
+**Базовый класс:** `TeraLibColorableButton`
+
+**Враппер:** `TeraLib.vgui.Switch( data )`
+
+Тумблер с анимацией ползунка и 6 визуальными стилями.
+
+#### `SetupFromData( data )`
+
+| Ключ | Тип | Описание |
+|---|---|---|
+| `type` | `number 1..6` | Визуальный стиль (см. ниже) |
+| `height` | `number` | Высота тумблера; ширина вычисляется автоматически |
+| `active` | `boolean` | Начальное состояние |
+| `activeColor` | `Color` | Цвет в активном состоянии |
+| `inactiveColor` | `Color` | Цвет в неактивном состоянии |
+| `buttonColor` | `Color` | Цвет ползунка |
+| `color` | `Color` | Фоновый цвет (для типов 4 и 6) |
+| `noBgColor` | `boolean` | Использовать `buttonHover`/`surface` вместо `switchOn`/`switchOff` |
+| `OnToggle` | `function(self, active)` | Колбэк при переключении |
+
+Остальные ключи передаются в `SetupFromData` ColorableButton, кроме `size` (вычисляется из `height`) и `DoClick` (клик переключает состояние).
+
+#### Стили `type`
+
+| № | Описание |
+|---|---|
+| 1 | Квадрат без ползунка |
+| 2 | Скруглённый прямоугольник без ползунка |
+| 3 | Квадрат с квадратным ползунком |
+| 4 | Квадрат с двойным квадратным ползунком |
+| 5 | Скруглённый с круглым ползунком |
+| 6 | Скруглённый с двойным круглым ползунком |
+
+---
+
+### TeraLibScrollPanel
+
+**Базовый класс:** `DScrollPanel`
+
+**Враппер:** `TeraLib.vgui.ScrollPanel( data )`
+
+Панель прокрутки с кастомной отрисовкой скроллбара.
+
+#### `SetupFromData( data )`
+
+| Ключ | Тип | Описание |
+|---|---|---|
+| `dock` | `number` | Режим стыковки |
+| `dockMargin` | `{l, t, r, b}` | Внешние отступы (правый автоматически резервируется под скроллбар) |
+| `dockPadding` | `{l, t, r, b}` | Внутренние отступы |
+| `size` | `{x, y}` | Размер |
+| `pos` | `{x, y}` | Позиция |
+| `lineBkgColor` | `Color` | Фон дорожки скроллбара |
+| `buttonColor` | `Color` | Цвет кнопок вверх/вниз |
+| `buttonHoverColor` | `Color` | Цвет кнопок при наведении |
+| `gripColor` | `Color` | Цвет ручки скроллбара |
+| `fractionColor` | `Color` | Цвет индикатора позиции (`showPos`) |
+| `showPos` | `boolean` | Рисовать заливку на дорожке, отражающую позицию скролла |
+
+#### `TeraLib.vgui.StyleScrollbar( scrollbar [, colors] )`
+
+Применяет оформление TeraLib к вертикальному скроллбару (`DVScrollBar`). Используется ScrollPanel и ListView, подходит и для скроллбаров стандартных панелей. `colors` — необязательная таблица `{ track, button, buttonHover, grip }`, отсутствующие ключи берутся из темы.
+
+```lua
+TeraLib.vgui.StyleScrollbar( myScrollPanel:GetVBar() )
+```
+
+---
+
+### TeraLibComboBox
+
+**Базовый класс:** `DComboBox`
+
+**Враппер:** `TeraLib.vgui.ComboBox( data )`
+
+Выпадающий список с кастомной отрисовкой фона.
+
+#### `SetupFromData( data )`
+
+| Ключ | Тип | Описание |
+|---|---|---|
+| `sort` | `boolean` | Сортировать элементы |
+| `color` | `Color` | Цвет фона (цвет текста вычисляется как инвертированный) |
+| `font` | `string` | Шрифт |
+| `size` | `{x, y}` | Размер |
+| `pos` | `{x, y}` | Позиция |
+| `dock` | `number` | Режим стыковки |
+| `dockMargin` | `{l, t, r, b}` | Внешние отступы |
+| `dockPadding` | `{l, t, r, b}` | Внутренние отступы |
+| `options` | `table` | Массив `{name = '...', data = ...}` для заполнения |
+| `OnSelect` | `function(self, index, value, data)` | Колбэк выбора элемента |
+
+#### `AddChoices( choices: table )`
+
+Добавляет несколько опций из массива `{name, data}`.
+
+---
+
+### TeraLibTextEntry
+
+**Базовый класс:** `DTextEntry`
+
+**Враппер:** `TeraLib.vgui.TextEntry( data )`
+
+Поле ввода текста с поддержкой плейсхолдера и колбэка изменения.
+
+#### `SetupFromData( data )`
+
+| Ключ | Тип | Описание |
+|---|---|---|
+| `text` | `string` | Начальное значение |
+| `placeholder` | `string` | Текст-подсказка |
+| `font` | `string` | Шрифт |
+| `size` | `{x, y}` | Размер |
+| `pos` | `{x, y}` | Позиция |
+| `dock` | `number` | Режим стыковки |
+| `dockMargin` | `{l, t, r, b}` | Внешние отступы |
+| `dockPadding` | `{l, t, r, b}` | Внутренние отступы |
+| `OnUpdate` | `function(self, value)` | Колбэк при изменении текста (вызывается на каждый символ) |
+
+---
+
+### TeraLibListView
+
+**Базовый класс:** `DListView`
+
+**Враппер:** `TeraLib.vgui.ListView( data )`
+
+Таблица с кастомной отрисовкой заголовка, строк, выделения и скроллбара.
+
+#### `SetupFromData( data )`
+
+| Ключ | Тип | Описание |
+|---|---|---|
+| `size` | `{x, y}` | Размер |
+| `pos` | `{x, y}` | Позиция |
+| `dock` | `number` | Режим стыковки |
+| `dockMargin` | `{l, t, r, b}` | Внешние отступы |
+| `dockPadding` | `{l, t, r, b}` | Внутренние отступы |
+| `font` | `string` | Шрифт ячеек и заголовков |
+| `color` | `Color` | Фон панели |
+| `headerColor` | `Color` | Фон заголовка (по умолчанию `surfaceAlt`) |
+| `headerHoverColor` | `Color` | Фон заголовка при наведении |
+| `lineColor` | `Color` | Цвет нечётных строк (по умолчанию `surface`) |
+| `altLineColor` | `Color` | Цвет чётных строк (по умолчанию `surfaceAlt`) |
+| `hoverColor` | `Color` | Цвет строки при наведении |
+| `selectionColor` | `Color` | Цвет выбранной строки |
+| `headerHeight` | `number` | Высота заголовка (в экранных пикселях) |
+| `lineHeight` | `number` | Высота строки (в экранных пикселях) |
+| `multiSelect` | `boolean` | Разрешить мульти-выбор |
+| `sortable` | `boolean` | Разрешить сортировку по столбцу |
+| `columns` | `table` | Массив столбцов: `string` или `{name, width}` |
+| `lines` | `table` | Массив строк: каждая строка — массив значений |
+| `OnRowSelected` | `function(self, lineId, line)` | Колбэк выбора строки |
+| `OnRowRightClick` | `function(self, lineId, line)` | Колбэк ПКМ по строке |
+
+#### Дополнительные методы
+
+| Метод | Описание |
+|---|---|
+| `AddColumn( name [, position] )` | Добавить столбец с автоматической стилизацией |
+| `AddColumns( columns )` | Добавить несколько столбцов |
+| `AddLine( ... )` | Добавить строку с автоматической стилизацией |
+| `AddLines( lines )` | Добавить несколько строк |
+
+---
+
+### TeraLibPropertySheetVertical
+
+**Базовый класс:** `DPanel`
+
+**Враппер:** `TeraLib.vgui.PropertySheetVertical( data )`
+
+Вертикальная вкладочная панель: боковой список кнопок-вкладок + канвас контента.
+
+#### `SetupFromData( data )`
+
+| Ключ | Тип | Описание |
+|---|---|---|
+| `parent` | `Panel` | Родительская панель (используется для авто-размера) |
+| `size` | `{x, y}` | Явный размер контента |
+| `list` | `number` | Явная ширина бокового списка (наивысший приоритет) |
+| `percent` | `number` | Ширина бокового списка как доля от общей ширины (применяется если `list` не задан) |
+| `listPos` | `number` | Сторона списка (`LEFT` или `RIGHT`) |
+| `buttonSize` | `number` | Высота кнопок в списке |
+| `color` | `Color` | Фон главной панели |
+| `listColor` | `Color` | Фон панели списка |
+| `canvasColor` | `Color` | Фон канваса |
+| `selectColor` | `Color` | Цвет активной кнопки |
+
+#### `SetSheets( buttons )`
+
+Заменяет все вкладки новыми.
+
+```lua
+sheet:SetSheets( {
+	{ text = 'Вкладка 1', tab = panel1 },
+	{ text = 'Вкладка 2', tab = panel2 },
+	defaultTab = 1
+} )
+```
+
+`buttons.defaultTab` — индекс или текст вкладки, открываемой по умолчанию.
+
+Элемент массива: `text`, `tab`, необязательный `DoClick` — собственный обработчик клика вместо стандартного переключения вкладки.
+
+#### `AddSheets( buttons )`
+
+Добавляет вкладки к уже существующим (без удаления текущих). Формат элементов тот же, что у `SetSheets`, номера продолжают текущую нумерацию.
+
+#### `OpenPage( index )`
+
+Программно открывает вкладку по числовому индексу или текстовому ключу. Названия вкладок общие для всех аддонов: при добавлении вкладки с уже занятым названием в консоль выводится предупреждение, по названию открывается новая вкладка, а старая остаётся доступна только по индексу.
+
+#### `SetTitle( text )`
+
+Устанавливает текст заголовка в канвасе.
+
+---
+
+### TeraLibWindow
+
+**Базовый класс:** `EditablePanel`
+
+**Враппер:** `TeraLib.vgui.Window( data )` — возвращает **workspace**, не само окно
+
+Окно верхнего уровня с заголовком, кнопкой закрытия, опциональным перетаскиванием и анимацией открытия/закрытия.
+
+> **Важно:** враппер возвращает `workspace` — рабочую область окна. Вызовы `:Hide()`, `:Show()`, `:Remove()` на `workspace` управляют главным окном.
+
+#### `SetupFromData( data )`
+
+| Ключ | Тип | Описание |
+|---|---|---|
+| `size` | `{x, y}` | Размер окна |
+| `pos` | `{x, y}` | Позиция |
+| `center` | `boolean` | Центрировать на экране |
+| `color` | `Color` | Цвет фона |
+| `text` | `string` | Заголовок |
+| `font` | `string` | Шрифт заголовка |
+| `noUpperFrame` | `boolean` | Не создавать заголовочную полосу |
+| `upperFrameColor` | `Color` | Цвет заголовочной полосы |
+| `upperFrameHeight` | `number` | Высота заголовочной полосы |
+| `isDraggable` | `boolean` | Разрешить перетаскивание за заголовок |
+| `noPopup` | `boolean` | Не вызывать `MakePopup()` |
+| `anim` | `number 1..3` | Анимация открытия/закрытия (см. ниже) |
+| `animTime` | `number` | Длительность анимации в секундах (по умолчанию `0.6`) |
+| `dontHide` | `boolean` | Показать окно сразу после создания (без анимации) |
+
+#### Анимации `anim`
+
+| № | Имя | Описание |
+|---|---|---|
+| 1 | `ZEROTOFULL` | Равномерное масштабирование от центра |
+| 2 | `SHUTTER` | Сначала ширина, затем высота (как выключение телевизора) |
+| 3 | `TVLIKE` | Открытие как `ZEROTOFULL`, закрытие как `SHUTTER` |
+
+#### Методы
+
+| Метод | Описание |
+|---|---|
+| `GetWorkspace()` | Возвращает рабочую область (куда помещается контент) |
+| `GetOpenness()` | Возвращает `opennessX, opennessY` ∈ `[0..1]` |
+| `SetOpenness( x, y )` | Принудительно задать прогресс анимации без перехода |
+| `WindowShow()` | Запустить анимацию открытия |
+| `WindowHide()` | Запустить анимацию закрытия |
+| `HideNow()` | Мгновенно скрыть без анимации |
+| `ShowNow()` | Мгновенно показать без анимации |
+
+---
+
+### TeraLibPoweredBy
+
+**Базовый класс:** `DPanel`
+
+**Враппер:** `TeraLib.vgui.PoweredBy( data )`
+
+Брендинговая панель с логотипом, подписью «Powered by TeraLib» и кнопкой-ссылкой на Workshop.
+
+#### `SetupFromData( data )`
+
+| Ключ | Тип | Описание |
+|---|---|---|
+| `dock` | `number` | Режим стыковки (по умолчанию `BOTTOM`) |
+| `dockMargin`, `dockPadding`, `size`, `pos` | | Общие поля `ApplyBaseData` |
+| `background` | `Color` | Цвет фона |
+| `font` | `string` | Шрифт подписи и кнопки |
+
+---
+
+### Notify / RemoveNotification
+
+> **В разработке.** Сейчас `Notify` только проигрывает звук уведомления (`TeraLib/notify.mp3`), визуального уведомления нет.
+
+```lua
+TeraLib.vgui.Notify( data )
+TeraLib.vgui.RemoveNotification( index )
+```
+
+`RemoveNotification( index )` удаляет запись из `TeraLib.vgui.notifications` по индексу или имени.

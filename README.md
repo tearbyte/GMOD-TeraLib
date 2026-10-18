@@ -1,12 +1,68 @@
 # GMOD TeraLib
- 
-A simple open source library that I will be using in my current and future addons
 
-# TODO
-Wiki
-vGUI components (DButtons, DLabels etc.)
+An open source Garry's Mod library with unified subsystems for addon development:
 
-# Links
+- **VGUI** — a set of themeable components (`TeraLibWindow`, `TeraLibColorableButton`, `TeraLibSwitch`, `TeraLibListView`, …) with a shared colour theme the player can customise in the settings window.
+- **Lang** — shared (client + server) localisation with `en` / `ru` / `uk` built in.
+- **DB** — a database wrapper with a single API over SQLite and MySQL (MySQLoo is picked automatically when installed).
+- **Logger** — levelled, coloured console logging.
+- **Utils** — screen-relative sizing, text wrapping, multiline text drawing, a reliable `TeraLib.PlayerFullyInitialized` hook.
 
-Steam workshop - https://steamcommunity.com/sharedfiles/filedetails/?id=3013984464
-If you want to help me in translation of my (future) wiki to your language - here's my e-mail bite.a.tear@gmail.com
+## Installation
+
+Subscribe on the [Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3013984464) or drop this folder into `garrysmod/addons/`.
+
+The server adds the Workshop item to clients automatically (`resource.AddWorkshop`). For MySQL support, install the [MySQLoo](https://github.com/FredyH/MySQLoo) binary module.
+
+## Quick start
+
+```lua
+TeraLib.OnReady( 'vgui', 'MyAddon.OpenMenu', function()
+	local workspace = TeraLib.vgui.Window( {
+		text = 'My addon',
+		size = { x = TeraLib.util.ScrW( 600 ), y = TeraLib.util.ScrH( 400 ) },
+		center = true,
+	} )
+
+	TeraLib.vgui.ColorableButton( {
+		parent = workspace,
+		text = TeraLib.lang.GetPhrase( 'reset' ),
+		dock = TOP,
+		fractionOnHover = true,
+		DoClick = function() print( 'Clicked!' ) end,
+	} )
+
+	-- Windows are created hidden, Show() plays the open animation
+	workspace:Show()
+end )
+```
+
+Console commands: `teralib_settings` opens the settings window, `teralib_reload_gui` rebuilds the GUI.
+
+## Project structure
+
+```
+lua/
+├── autorun/!!!___teralib_init.lua    loader, prefixed to load before other addons
+└── teralib/
+    ├── enums.lua, lang.lua, logger.lua    shared
+    ├── server/
+    │   ├── db.lua                         driver selection + TeraLib.db
+    │   ├── db/                            base / sqlite / mysqloo drivers
+    │   └── player_init.lua
+    └── client/
+        ├── util.lua, draw.lua, player_init.lua
+        ├── vgui.lua                       GUI lifecycle, hooks, concommands
+        ├── vgui/                          colours, base helpers, components, wrappers
+        └── ui/settings.lua                settings window
+```
+
+## Documentation
+
+- [API.md](API.md) — full API reference (in Russian)
+- [LOGGER_GUIDE.md](LOGGER_GUIDE.md) — when to use each log level (in Russian)
+
+## Links
+
+- Steam Workshop — https://steamcommunity.com/sharedfiles/filedetails/?id=3013984464
+- Want to help translate the docs? Contact me: bite.a.tear@gmail.com
