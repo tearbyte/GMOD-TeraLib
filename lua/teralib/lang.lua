@@ -12,20 +12,22 @@ end
 function TeraLib.lang.GetPhrase( phrase, lang )
 	if not isstring( phrase ) then return phrase end
 
-	if CLIENT and TeraLib.lang.Cache[ phrase ] then
-		return TeraLib.lang.Cache[ phrase ]
-	end
-
 	if SERVER and isentity( lang ) and lang:IsPlayer() then
 		lang = lang:GetInfo( 'gmod_language' )
 	end
 
 	local targetLang = isstring( lang ) and lang or TeraLib.lang.cur or 'en'
+	-- Кэш хранит фразы только текущего языка
+	local useCache = CLIENT and targetLang == TeraLib.lang.cur
+
+	if useCache and TeraLib.lang.Cache[ phrase ] then
+		return TeraLib.lang.Cache[ phrase ]
+	end
 
 	local langTable = TeraLib.lang[ targetLang ]
 	local result = ( langTable and langTable[ phrase ] ) or ( TeraLib.lang.en and TeraLib.lang.en[ phrase ] ) or ( CLIENT and language.GetPhrase( phrase ) ) or phrase
 
-	if CLIENT then
+	if useCache then
 		TeraLib.lang.Cache[ phrase ] = result
 	end
 
@@ -46,7 +48,7 @@ cvars.AddChangeCallback( 'gmod_language', function( _, _, newVal )
 	TeraLib.lang.cur = newVal
 	TeraLib.lang.Cache = {}
 	hook.Run( 'TeraLibReloadGUI' )
-end )
+end, 'TeraLib.lang' )
 
 TeraLib.lang.en = {
 	['TeraLib.poweredby'] = 'Powered by TeraLib',
