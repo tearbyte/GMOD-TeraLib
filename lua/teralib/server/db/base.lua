@@ -1,6 +1,20 @@
 
+local MAX_RETRIES = 5
+
+-- MySQL server errors worth retrying, value is the delay in seconds before the next attempt
+local MYSQL_RETRY_REASONS = {
+	[ 'MySQL server has gone away' ] = 0.1,
+	[ 'Lost connection to MySQL server during query' ] = 0.1,
+	[ 'Can\'t connect to local MySQL server through socket' ] = 0.1,
+	[ 'Deadlock found when trying to get lock; try restarting transaction' ] = 0.5,
+	[ 'Lock wait timeout exceeded; try restarting transaction' ] = 0.5,
+	[ 'Too many connections' ] = 1,
+	[ 'Out of resources' ] = 1,
+}
+
 local DRIVER = {}
 DRIVER.__index = DRIVER
+DRIVER.logCategory = 'DB'
 
 function DRIVER:New() -- This will FOR SURE be replaced, if everything is alright
 
@@ -65,6 +79,38 @@ function DRIVER:BuildQuery( query, args )
 end
 
 function DRIVER:KAQuery()
+end
+
+--[[
+	Shared KAQuery error handling for MySQL drivers: retry the query if the error is
+	temporary, otherwise log it and pass it to the callback.
+	@param query string - already built SQL
+	@param err string - error message from the driver
+	@param callback function - KAQuery callback
+	@param attempts number - attempts made so far
+]]--
+function DRIVER:retryOrFail( query, err, callback, attempts )
+
+	local retryTime
+	for reason, time in pairs( MYSQL_RETRY_REASONS ) do
+		if not err:find( reason, 1, true ) then continue end
+		retryTime = time
+		break
+	end
+
+	if not retryTime or attempts > MAX_RETRIES then
+		TeraLib.logger:Error( self.logCategory, 'Query failed after %d attempts: %s\nSQL: %s', attempts, err, query )
+		if isfunction( callback ) then callback( {}, err ) end
+		return
+	end
+
+	TeraLib.logger:Warn( self.logCategory, 'Query failed (attempt %d/%d), retrying in %.1fs: %s', attempts, MAX_RETRIES, retryTime, err )
+	TeraLib.logger:Debug( self.logCategory, 'Failed query SQL: %s', query )
+
+	timer.Simple( retryTime, function()
+		self:KAQuery( query, nil, callback, attempts + 1 ) -- Query is already built, args are not needed again
+	end )
+
 end
 
 function DRIVER:Query()

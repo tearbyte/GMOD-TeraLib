@@ -1,7 +1,4 @@
 
-local MAX_RETRIES = 5
-local DEFAULT_RETRY_TIME = 0.1
-
 require( 'mysqloo' )
 local mysqlDriver = mysqloo
 
@@ -9,15 +6,7 @@ local DRIVER = include( 'teralib/server/db/base.lua' )
 
 DRIVER.dbType = TeraLib.db.types.MYSQL
 
-DRIVER.retryReasons = {
-	[ 'MySQL server has gone away' ] = 0.1,
-	[ 'Lost connection to MySQL server during query' ] = 0.1,
-	[ 'Can\'t connect to local MySQL server through socket' ] = 0.1,
-	[ 'Deadlock found when trying to get lock; try restarting transaction' ] = 0.5,
-	[ 'Lock wait timeout exceeded; try restarting transaction' ] = 0.5,
-	[ 'Too many connections' ] = 1,
-	[ 'Out of resources' ] = 1,
-}
+DRIVER.logCategory = 'DB:MySQL'
 
 function DRIVER:New( config )
 
@@ -60,28 +49,7 @@ function DRIVER:KAQuery( query, args, callback, attempts ) -- Keepalive query, t
 	attempts = attempts or 1
 	local queryObj = self.connection:query( query )
 	queryObj.onError = function( _, err )
-		local shouldRetry = false
-		local retryTime = DEFAULT_RETRY_TIME
-
-		for reason, time in pairs( self.retryReasons ) do
-			if not err:find( reason ) then continue end
-			shouldRetry = true
-			retryTime = time
-			break
-		end
-
-		if not shouldRetry or attempts > MAX_RETRIES then
-			TeraLib.logger:Error( 'DB:MySQL', 'Query failed after %d attempts: %s\nSQL: %s', attempts, err, query )
-			if isfunction( callback ) then callback( {}, err ) end
-			return
-		end
-
-		TeraLib.logger:Warn( 'DB:MySQL', 'Query failed (attempt %d/%d), retrying in %.1fs: %s', attempts, MAX_RETRIES, retryTime, err )
-		TeraLib.logger:Debug( 'DB:MySQL', 'Failed query SQL: %s', query )
-
-		timer.Simple( retryTime, function()
-			self:KAQuery( query, nil, callback, attempts + 1 ) -- Yeah, query is sanitized for next iteration
-		end )
+		self:retryOrFail( query, err, callback, attempts )
 	end
 
 	function queryObj.onSuccess( _, results )
