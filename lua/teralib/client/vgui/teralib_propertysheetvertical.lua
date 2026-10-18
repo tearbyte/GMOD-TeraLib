@@ -174,6 +174,13 @@ function PANEL:createSheetButton( buttonData, doClick )
 	} )
 
 	button.num = #self.list.buttons + 1
+
+	-- Text keys are shared by all addons, a duplicate overrides the key of the existing sheet
+	local existing = self.list.buttons[ buttonData.text ]
+	if existing then
+		TeraLib.logger:Warn( 'VGUI', 'PropertySheetVertical: duplicate sheet name "%s", OpenPage by name now opens sheet #%d, sheet #%d is reachable by index only', buttonData.text, button.num, existing.num )
+	end
+
 	button.tab = buttonData.tab
 	button.tab:SetParent( self.canvas )
 	button.tab:Dock( FILL )
