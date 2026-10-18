@@ -226,7 +226,8 @@ function PANEL:SetupFromData( data )
 		self.center = true
 	end
 
-	if data.color then self:SetBackgroundColor( data.color ) end
+	-- EditablePanel has no background, drawWindow paints it
+	if data.color then self.drawWindow:SetBackgroundColor( data.color ) end
 
 	if not data.noPopup then self:MakePopup() end
 
