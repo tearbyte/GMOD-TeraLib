@@ -32,6 +32,19 @@ end
 function DRIVER:OnConnectionSuccess()
 end
 
+--[[
+	Call a function on the next frame. Synchronous drivers use it to call back
+	the same way as asynchronous ones, so the calling code works with any driver.
+	@param fn function
+	@param ... - arguments for fn
+]]--
+function DRIVER:callLater( fn, ... )
+
+	local args, count = { ... }, select( '#', ... )
+	timer.Simple( 0, function() fn( unpack( args, 1, count ) ) end )
+
+end
+
 function DRIVER:MakeTable( tableName, fields, checkExists )
 
 	local isMySQL = self.dbType == TeraLib.db.types.MYSQL
@@ -82,7 +95,7 @@ function DRIVER:KAQuery()
 end
 
 --[[
-	Shared KAQuery error handling for MySQL drivers: retry the query if the error is
+	Shared KAQuery error handling for MySQL: retry the query if the error is
 	temporary, otherwise log it and pass it to the callback.
 	@param query string - already built SQL
 	@param err string - error message from the driver

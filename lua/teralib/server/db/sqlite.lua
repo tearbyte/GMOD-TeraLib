@@ -2,6 +2,7 @@
 local DRIVER = include( 'teralib/server/db/base.lua' )
 
 DRIVER.dbType = TeraLib.db.types.SQLITE
+DRIVER.logCategory = 'DB:SQLite'
 
 function DRIVER:New( config )
 
@@ -12,8 +13,11 @@ end
 
 function DRIVER:Connect()
 
-	TeraLib.logger:Info( 'DB:SQLite', 'SQLite is always ready' )
-	self:OnConnectionSuccess()
+	TeraLib.logger:Info( self.logCategory, 'SQLite is always ready' )
+	self:callLater( function()
+		hook.Run( 'TeraLib.db.Connected', nil )
+		self:OnConnectionSuccess()
+	end )
 
 end
 
@@ -21,35 +25,70 @@ function DRIVER:KAQuery( query, args, callback )
 	self:Query( query, args, callback )
 end
 
+-- SQLite runs the query right away, the callback is still called on the next frame like on MySQL
 function DRIVER:Query( query, args, callback )
 
-	local result = self:QuerySync( query, args or {} )
+	if args then query = self:BuildQuery( query, args ) end
+
+	local data = sql.QueryTyped( query )
+
+	if data == false then
+		local err = sql.LastError()
+		TeraLib.logger:Error( self.logCategory, 'Query failed: %s\nSQL: %s', err, query )
+		if isfunction( callback ) then self:callLater( callback, {}, err ) end
+		return
+	end
 
 	if not isfunction( callback ) then return end
-	callback( result )
+	self:callLater( callback, data )
 
 end
 
 function DRIVER:QuerySync( query, args )
 
-	-- Well, for SQLite in GMOD there's nothing else than just 'querysync'
-	query = self:BuildQuery( query, args )
-	local resp = sql.Query( query )
-	return resp
+	if args then query = self:BuildQuery( query, args ) end
+
+	local data = sql.QueryTyped( query )
+	if data ~= false then return data end
+
+	TeraLib.logger:Error( self.logCategory, 'QuerySync failed: %s\nSQL: %s', sql.LastError(), query )
 
 end
 
-function DRIVER:Escape( str )
-	return sql.SQLStr( str )
+-- sql.QueryTyped runs one statement per call, so the transaction is sent statement by statement
+function DRIVER:QueryMany( query, args, callback )
+
+	sql.Begin()
+
+	for _, row in ipairs( args ) do
+		local statement = self:BuildQuery( query, row )
+		if sql.QueryTyped( statement ) ~= false then continue end
+
+		local err = sql.LastError()
+		sql.Query( 'ROLLBACK;' )
+		TeraLib.logger:Error( self.logCategory, 'QueryMany failed, transaction rolled back: %s\nSQL: %s', err, statement )
+		if isfunction( callback ) then self:callLater( callback, {}, err ) end
+		return
+	end
+
+	sql.Commit()
+
+	if not isfunction( callback ) then return end
+	self:callLater( callback, {} )
+
 end
 
-sql.m_strError = nil -- This is required to invoke __newindex
+--[[
+	Quote a string for a query.
+	@param str string
+	@param forceNormal boolean - quote as a value ('...'), otherwise as an identifier (`...`) like on MySQL
+	@return string
+]]--
+function DRIVER:Escape( str, forceNormal )
 
-setmetatable( sql, { __newindex = function( tbl, k, v )
+	if forceNormal then return sql.SQLStr( str ) end
+	return '`' .. string.gsub( str, '`', '``' ) .. '`'
 
-	if k ~= 'm_strError' or not v or #v == 0 then return end
-	TeraLib.logger:Error( 'DB:SQLite', 'Query failed to execute: %s', v )
-
-end } )
+end
 
 return DRIVER

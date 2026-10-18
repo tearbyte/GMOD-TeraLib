@@ -77,7 +77,7 @@ TeraLib.logger:Warn( 'DB', 'BuildQuery: Not enough arguments for placeholders! E
 ```lua
 TeraLib.logger:Error( 'DB:MySQL', 'Connection failed: %s', data )
 TeraLib.logger:Error( 'DB:MySQL', 'Query failed after %d attempts: %s\nSQL: %s', attempts, err, query )
-TeraLib.logger:Error( 'DB:SQLite', 'Query failed to execute: %s', errorMsg )
+TeraLib.logger:Error( 'DB:SQLite', 'Query failed: %s\nSQL: %s', err, query )
 ```
 
 **Особенности:**
