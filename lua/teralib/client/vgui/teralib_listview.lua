@@ -59,13 +59,11 @@ local function applyStyleToColumn( column, listView )
 	if header.SetTextInset then header:SetTextInset( TeraLib.util.ScrW( TEXT_INSET_X ), 0 ) end
 
 	function header:Paint( w, h )
-
 		local color = listView.headerColor
 		if self:IsHovered() then color = listView.headerHoverColor end
 		if self.IsDown and self:IsDown() then color = listView.selectionColor end
 
 		draw.RoundedBox( 0, 0, 0, w, h, color )
-
 	end
 
 	function header:UpdateColours( skin )
@@ -87,7 +85,6 @@ end
 local function applyStyleToLine( line, listView )
 
 	function line:Paint( w, h )
-
 		-- m_bAlt is set by DListView:DataLayout based on visible position.
 		-- m_bSelected is the AccessorFunc-backed field for selection state.
 		local color = self.m_bAlt and listView.altLineColor or listView.lineColor
@@ -95,7 +92,6 @@ local function applyStyleToLine( line, listView )
 		if self.m_bSelected then color = listView.selectionColor end
 
 		draw.RoundedBox( 0, 0, 0, w, h, color )
-
 	end
 
 	function line:UpdateColours( skin )
@@ -119,10 +115,10 @@ local function applyStyleToScrollbar( scrollbar )
 
 	if not IsValid( scrollbar ) then return end
 
-	local lineBkgColor = TeraLib.vgui.appearance.ScrollPanelColor
-	local buttonColor = TeraLib.vgui.appearance.ButtonColor
-	local buttonHoverColor = TeraLib.vgui.appearance.Hover
-	local gripColor = TeraLib.vgui.appearance.ScrollHead
+	local lineBkgColor = TeraLib.vgui.appearance.scrollPanelColor
+	local buttonColor = TeraLib.vgui.appearance.buttonColor
+	local buttonHoverColor = TeraLib.vgui.appearance.hover
+	local gripColor = TeraLib.vgui.appearance.scrollHead
 
 	function scrollbar:Paint( w, h )
 		draw.RoundedBox( 0, 0, 0, w, h, lineBkgColor )
@@ -132,17 +128,13 @@ local function applyStyleToScrollbar( scrollbar )
 	scrollbar.btnDown:SetImage( 'icon16/bullet_arrow_down.png' )
 
 	function scrollbar.btnUp:Paint( w, h )
-
 		local color = self:IsHovered() and buttonHoverColor or buttonColor
 		draw.RoundedBox( 0, 0, 0, w, h, color )
-
 	end
 
 	function scrollbar.btnDown:Paint( w, h )
-
 		local color = self:IsHovered() and buttonHoverColor or buttonColor
 		draw.RoundedBox( 0, 0, 0, w, h, color )
-
 	end
 
 	function scrollbar.btnGrip:Paint( w, h )
@@ -154,13 +146,13 @@ end
 function PANEL:Init()
 
 	-- Default colors
-	self.bgColor = TeraLib.vgui.appearance.SecondBase
-	self.headerColor = TeraLib.vgui.appearance.Base
-	self.headerHoverColor = TeraLib.vgui.appearance.Hover
-	self.lineColor = TeraLib.vgui.appearance.SecondBase
-	self.altLineColor = TeraLib.vgui.appearance.Base
-	self.hoverColor = TeraLib.vgui.appearance.Hover
-	self.selectionColor = TeraLib.vgui.appearance.Selection
+	self.bgColor = TeraLib.vgui.appearance.secondBase
+	self.headerColor = TeraLib.vgui.appearance.base
+	self.headerHoverColor = TeraLib.vgui.appearance.hover
+	self.lineColor = TeraLib.vgui.appearance.secondBase
+	self.altLineColor = TeraLib.vgui.appearance.base
+	self.hoverColor = TeraLib.vgui.appearance.hover
+	self.selectionColor = TeraLib.vgui.appearance.selection
 	self.lineFont = DEFAULT_FONT
 	self.invertedTextColor = computeInvertedColor( self.bgColor )
 
@@ -202,13 +194,13 @@ function PANEL:SetupFromData( data )
 	if not data then return end
 
 	if data.dockMargin then
-		self:DockMargin( data.dockMargin[1], data.dockMargin[2], data.dockMargin[3], data.dockMargin[4] )
+		self:DockMargin( data.dockMargin[ 1 ], data.dockMargin[ 2 ], data.dockMargin[ 3 ], data.dockMargin[ 4 ] )
 	end
 
 	if data.dock then self:Dock( data.dock ) end
 
 	if data.dockPadding then
-		self:DockPadding( data.dockPadding[1], data.dockPadding[2], data.dockPadding[3], data.dockPadding[4] )
+		self:DockPadding( data.dockPadding[ 1 ], data.dockPadding[ 2 ], data.dockPadding[ 3 ], data.dockPadding[ 4 ] )
 	end
 
 	if data.size then self:SetSize( data.size.x, data.size.y ) end

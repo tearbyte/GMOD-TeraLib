@@ -1,16 +1,17 @@
+
 --[[
 	TeraLib Switch Component
 	Toggle switch with animation and various styles
 
 	Base class: TeraLibColorableButton
 	Usage:
-		local switch = vgui.Create('TeraLibSwitch', parent)
-		switch:SetupFromData({
+		local switch = vgui.Create( 'TeraLibSwitch', parent )
+		switch:SetupFromData( {
 			type = 3,
 			height = 30,
 			active = false,
-			OnToggle = function(self, active) print('Toggled:', active) end
-		})
+			OnToggle = function( self, active ) print( 'Toggled:', active ) end
+		} )
 ]]--
 
 local HALF = 0.5
@@ -31,34 +32,42 @@ local PANEL = {}
 -- Switch drawing types
 local SWITCH_PAINTS = {
 	-- 1: Plain square
-	function(self, w, h)
-		draw.RoundedBox(0, 0, 0, w, h, self.activeColor)
+	function( self, w, h )
+		draw.RoundedBox( 0, 0, 0, w, h, self.activeColor )
 	end,
 	-- 2: Plain with rounded corners
-	function(self, w, h)
-		draw.RoundedBox(h * HALF, 0, 0, w, h, self.activeColor)
+	function( self, w, h )
+		draw.RoundedBox( h * HALF, 0, 0, w, h, self.activeColor )
 	end,
 	-- 3: Switch with knob (square)
-	function(self, w, h)
-		draw.RoundedBox(0, 0, 0, w, h, self.activeColor)
-		draw.RoundedBox(0, h * KNOB_OUTER_PADDING + self.butpos * w, h * KNOB_OUTER_PADDING, h * KNOB_OUTER_SIZE, h * KNOB_OUTER_SIZE, self.buttonColor)
+	function( self, w, h )
+
+		draw.RoundedBox( 0, 0, 0, w, h, self.activeColor )
+		draw.RoundedBox( 0, h * KNOB_OUTER_PADDING + self.butPos * w, h * KNOB_OUTER_PADDING, h * KNOB_OUTER_SIZE, h * KNOB_OUTER_SIZE, self.buttonColor )
+
 	end,
 	-- 4: Switch with double knob (square)
-	function(self, w, h)
-		draw.RoundedBox(0, 0, 0, w, h, self.bgColor)
-		draw.RoundedBox(0, h * KNOB_OUTER_PADDING + self.butpos * w, h * KNOB_OUTER_PADDING, h * KNOB_OUTER_SIZE, h * KNOB_OUTER_SIZE, self.buttonColor)
-		draw.RoundedBox(0, h * KNOB_INNER_PADDING + self.butpos * w, h * KNOB_INNER_PADDING, h * KNOB_INNER_SIZE, h * KNOB_INNER_SIZE, self.activeColor)
+	function( self, w, h )
+
+		draw.RoundedBox( 0, 0, 0, w, h, self.bgColor )
+		draw.RoundedBox( 0, h * KNOB_OUTER_PADDING + self.butPos * w, h * KNOB_OUTER_PADDING, h * KNOB_OUTER_SIZE, h * KNOB_OUTER_SIZE, self.buttonColor )
+		draw.RoundedBox( 0, h * KNOB_INNER_PADDING + self.butPos * w, h * KNOB_INNER_PADDING, h * KNOB_INNER_SIZE, h * KNOB_INNER_SIZE, self.activeColor )
+
 	end,
 	-- 5: Switch with knob (rounded)
-	function(self, w, h)
-		draw.RoundedBox(h * HALF, 0, 0, w, h, self.activeColor)
-		draw.RoundedBox(h * HALF, h * KNOB_OUTER_PADDING + self.butpos * w, h * KNOB_OUTER_PADDING, h * KNOB_OUTER_SIZE, h * KNOB_OUTER_SIZE, self.buttonColor)
+	function( self, w, h )
+
+		draw.RoundedBox( h * HALF, 0, 0, w, h, self.activeColor )
+		draw.RoundedBox( h * HALF, h * KNOB_OUTER_PADDING + self.butPos * w, h * KNOB_OUTER_PADDING, h * KNOB_OUTER_SIZE, h * KNOB_OUTER_SIZE, self.buttonColor )
+
 	end,
 	-- 6: Switch with double knob (rounded)
-	function(self, w, h)
-		draw.RoundedBox(h * HALF, 0, 0, w, h, self.bgColor)
-		draw.RoundedBox(h * HALF, h * KNOB_OUTER_PADDING + self.butpos * w, h * KNOB_OUTER_PADDING, h * KNOB_OUTER_SIZE, h * KNOB_OUTER_SIZE, self.buttonColor)
-		draw.RoundedBox(h * HALF, h * KNOB_INNER_PADDING + self.butpos * w, h * KNOB_INNER_PADDING, h * KNOB_INNER_SIZE, h * KNOB_INNER_SIZE, self.activeColor)
+	function( self, w, h )
+
+		draw.RoundedBox( h * HALF, 0, 0, w, h, self.bgColor )
+		draw.RoundedBox( h * HALF, h * KNOB_OUTER_PADDING + self.butPos * w, h * KNOB_OUTER_PADDING, h * KNOB_OUTER_SIZE, h * KNOB_OUTER_SIZE, self.buttonColor )
+		draw.RoundedBox( h * HALF, h * KNOB_INNER_PADDING + self.butPos * w, h * KNOB_INNER_PADDING, h * KNOB_INNER_SIZE, h * KNOB_INNER_SIZE, self.activeColor )
+
 	end,
 }
 
@@ -69,18 +78,18 @@ local SWITCH_PAINTS = {
 function PANEL:Init()
 
 	-- Call parent Init
-	self.BaseClass.Init(self)
+	self.BaseClass.Init( self )
 
 	-- Switch state variables
 	self.active = false
-	self.butpos = POS_INACTIVE
+	self.butPos = POS_INACTIVE
 
 	-- Default colors
-	self.activeColorTarget = TeraLib.vgui.appearance.Enable
-	self.inactiveColorTarget = TeraLib.vgui.appearance.Disable
+	self.activeColorTarget = TeraLib.vgui.appearance.enable
+	self.inactiveColorTarget = TeraLib.vgui.appearance.disable
 	self.activeColor = self.inactiveColorTarget
-	self.buttonColor = TeraLib.vgui.appearance.ButtonColor
-	self.bgColor = TeraLib.vgui.appearance.SecondBase
+	self.buttonColor = TeraLib.vgui.appearance.buttonColor
+	self.bgColor = TeraLib.vgui.appearance.secondBase
 
 	-- Switch type
 	self.switchType = DEFAULT_SWITCH_TYPE
@@ -100,7 +109,7 @@ end
 		- active: boolean - initial state
 		- OnToggle: function(self, active) - callback when state changes
 ]]--
-function PANEL:SetupFromData(data)
+function PANEL:SetupFromData( data )
 
 	if not data then return end
 
@@ -111,19 +120,19 @@ function PANEL:SetupFromData(data)
 	-- Size depends on type
 	if data.type > KNOB_TYPE_THRESHOLD then
 		-- Knob types - width is twice the height
-		data.size = {x = data.height * KNOB_WIDTH_MULTIPLIER, y = data.height}
+		data.size = { x = data.height * KNOB_WIDTH_MULTIPLIER, y = data.height }
 	else
 		-- Plain types - square
-		data.size = {x = data.height, y = data.height}
+		data.size = { x = data.height, y = data.height }
 	end
 
 	-- Colors
 	if data.noBgColor then
-		self.activeColorTarget = data.activeColor or TeraLib.vgui.appearance.Hover
-		self.inactiveColorTarget = data.inactiveColor or TeraLib.vgui.appearance.SecondBase
+		self.activeColorTarget = data.activeColor or TeraLib.vgui.appearance.hover
+		self.inactiveColorTarget = data.inactiveColor or TeraLib.vgui.appearance.secondBase
 	else
-		self.activeColorTarget = data.activeColor or TeraLib.vgui.appearance.Enable
-		self.inactiveColorTarget = data.inactiveColor or TeraLib.vgui.appearance.Disable
+		self.activeColorTarget = data.activeColor or TeraLib.vgui.appearance.enable
+		self.inactiveColorTarget = data.inactiveColor or TeraLib.vgui.appearance.disable
 	end
 
 	if data.buttonColor then self.buttonColor = data.buttonColor end
@@ -133,10 +142,10 @@ function PANEL:SetupFromData(data)
 	self.active = data.active or false
 
 	if self.active then
-		self.butpos = POS_ACTIVE
+		self.butPos = POS_ACTIVE
 		self.activeColor = self.activeColorTarget
 	else
-		self.butpos = POS_INACTIVE
+		self.butPos = POS_INACTIVE
 		self.activeColor = self.inactiveColorTarget
 	end
 
@@ -147,7 +156,7 @@ function PANEL:SetupFromData(data)
 	-- But without DoClick since we override it
 	local doClick = data.DoClick
 	data.DoClick = nil
-	self.BaseClass.SetupFromData(self, data)
+	self.BaseClass.SetupFromData( self, data )
 	data.DoClick = doClick
 
 end
@@ -158,8 +167,8 @@ end
 function PANEL:DoClick()
 
 	self.active = not self.active
-	if self.OnToggle then self:OnToggle(self.active) end
-	surface.PlaySound('Weapon_AR2.Empty')
+	if self.OnToggle then self:OnToggle( self.active ) end
+	surface.PlaySound( 'Weapon_AR2.Empty' )
 
 end
 
@@ -169,28 +178,28 @@ end
 ]]--
 function PANEL:Think()
 
-	if self:IsHovered() then self:SetCursor('hand') end
+	if self:IsHovered() then self:SetCursor( 'hand' ) end
 
 	-- Knob position animation
-	if self.active and self.butpos < POS_ACTIVE then
-		self.butpos = self.butpos + POS_STEP
-	elseif not self.active and self.butpos > POS_INACTIVE then
-		self.butpos = self.butpos - POS_STEP
+	if self.active and self.butPos < POS_ACTIVE then
+		self.butPos = self.butPos + POS_STEP
+	elseif not self.active and self.butPos > POS_INACTIVE then
+		self.butPos = self.butPos - POS_STEP
 	end
 
-	-- Clamp butpos
-	self.butpos = math.Clamp(self.butpos, POS_INACTIVE, POS_ACTIVE)
+	-- Clamp butPos
+	self.butPos = math.Clamp( self.butPos, POS_INACTIVE, POS_ACTIVE )
 
-	-- Color interpolation (butposNormalized: 0..1)
-	local butposNormalized = self.butpos * POS_NORMALIZE
+	-- Color interpolation (butPosNormalized: 0..1)
+	local butPosNormalized = self.butPos * POS_NORMALIZE
 	local activeTarget = self.activeColorTarget
 	local inactiveTarget = self.inactiveColorTarget
-	local invNormalized = 1 - butposNormalized
+	local invNormalized = 1 - butPosNormalized
 
 	self.activeColor = Color(
-		activeTarget.r * butposNormalized + inactiveTarget.r * invNormalized,
-		activeTarget.g * butposNormalized + inactiveTarget.g * invNormalized,
-		activeTarget.b * butposNormalized + inactiveTarget.b * invNormalized
+		activeTarget.r * butPosNormalized + inactiveTarget.r * invNormalized,
+		activeTarget.g * butPosNormalized + inactiveTarget.g * invNormalized,
+		activeTarget.b * butPosNormalized + inactiveTarget.b * invNormalized
 	)
 
 end
@@ -200,8 +209,8 @@ end
 	@param w number - panel width
 	@param h number - panel height
 ]]--
-function PANEL:Paint(w, h)
-	SWITCH_PAINTS[self.switchType](self, w, h)
+function PANEL:Paint( w, h )
+	SWITCH_PAINTS[ self.switchType ]( self, w, h )
 end
 
-vgui.Register('TeraLibSwitch', PANEL, 'TeraLibColorableButton')
+vgui.Register( 'TeraLibSwitch', PANEL, 'TeraLibColorableButton' )

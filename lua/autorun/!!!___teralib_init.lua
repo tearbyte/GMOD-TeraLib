@@ -1,17 +1,24 @@
 
-local function loadModule(path, client)
+local LOAD_LINE_WIDTH = 50
+local WORKSHOP_ID = '3013984464'
+
+local function loadModule( path, client )
+
 	if CLIENT and not client then return end
 	if SERVER and client then AddCSLuaFile( 'teralib/' .. path .. '.lua' ) end
-	if SERVER and path:find('client') then return end
+	if SERVER and path:find( 'client' ) then return end
 	include( 'teralib/' .. path .. '.lua' )
+
 end
 
-local function ljust(str, length, padChar)
+local function ljust( str, length, padChar )
+
 	padChar = padChar or ' '
-	return str .. string.rep(padChar, math.max(0, length - #str))
+	return str .. string.rep( padChar, math.max( 0, length - #str ) )
+
 end
 
-local clientModules = {
+local CLIENT_MODULES = {
 	'util',
 	'draw',
 	'vgui/colors',
@@ -32,12 +39,12 @@ local clientModules = {
 	'player_init',
 }
 
-local serverModules = {
+local SERVER_MODULES = {
 	'db',
 	'player_init'
 }
 
-local sharedModules = {
+local SHARED_MODULES = {
 	'lang',
 	'enums',
 	'logger'
@@ -46,7 +53,7 @@ local sharedModules = {
 TeraLib = {}
 
 function TeraLib.PrintLoad( str )
-	print( '| ' .. ljust( str, 50 ) .. '|' )
+	print( '| ' .. ljust( str, LOAD_LINE_WIDTH ) .. '|' )
 end
 
 local READY_HOOKS = {
@@ -78,35 +85,41 @@ function TeraLib.SetReady( phase )
 
 end
 
-print( '/¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯ TeraLib Loading ¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯\\')
+print( '/¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯ TeraLib Loading ¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯\\' )
 
 TeraLib.PrintLoad( 'Loading SHARED files...' )
-for k, v in ipairs( sharedModules ) do
+for _, v in ipairs( SHARED_MODULES ) do
+
 	TeraLib.PrintLoad( v .. '.lua' )
 	loadModule( v, true )
+
 end
 
 if SERVER then
-	resource.AddWorkshop( '3013984464' )
+
+	resource.AddWorkshop( WORKSHOP_ID )
 
 	TeraLib.PrintLoad( '' )
 
 	TeraLib.PrintLoad( 'Loading SERVERSIDE files...' )
 
-	for k, v in ipairs( serverModules ) do
+	for _, v in ipairs( SERVER_MODULES ) do
 		TeraLib.PrintLoad( 'server/' .. v .. '.lua' )
 		loadModule( 'server/' .. v, false )
 	end
+
 end
 
 TeraLib.PrintLoad( '' )
 
 TeraLib.PrintLoad( ( CLIENT and 'Loading' or 'Sending' ) .. ' CLIENTSIDE files...' )
-for k, v in ipairs( clientModules ) do
+for _, v in ipairs( CLIENT_MODULES ) do
+
 	TeraLib.PrintLoad( 'client/' .. v .. '.lua' )
 	loadModule( 'client/' .. v, true )
+
 end
 
-print( '\\_________________ TeraLib ready! __________________/')
+print( '\\_________________ TeraLib ready! __________________/' )
 
 TeraLib.SetReady( 'loaded' )

@@ -1,3 +1,4 @@
+
 --[[
 	TeraLib ColorableButton Component
 	Button with customizable colors and animations
@@ -11,14 +12,14 @@
 		- Selection state support
 
 	Usage:
-		local btn = vgui.Create('TeraLibColorableButton', parent)
-		btn:SetupFromData({
+		local btn = vgui.Create( 'TeraLibColorableButton', parent )
+		btn:SetupFromData( {
 			text = 'Click Me',
-			size = {x = 100, y = 30},
+			size = { x = 100, y = 30 },
 			fractionOnHover = true,
 			fractionType = 1,
-			DoClick = function(self) print('Clicked!') end
-		})
+			DoClick = function( self ) print( 'Clicked!' ) end
+		} )
 ]]--
 
 local ALIGN_CENTER = 5
@@ -39,26 +40,26 @@ local PANEL = {}
 local BUTTON_TYPES = {
 	-- Standard button (filled)
 	{
-		paint = function(self, w, h)
-			draw.RoundedBox(0, 0, 0, w, h, self.color)
+		paint = function( self, w, h )
+			draw.RoundedBox( 0, 0, 0, w, h, self.color )
 		end,
-		hover = function(self, w, h)
-			draw.RoundedBox(0, 0, 0, w, h, self.hoverColor)
+		hover = function( self, w, h )
+			draw.RoundedBox( 0, 0, 0, w, h, self.hoverColor )
 		end,
-		selection = function(self, w, h)
-			draw.RoundedBox(0, 0, 0, w, h, self.selectionColor)
+		selection = function( self, w, h )
+			draw.RoundedBox( 0, 0, 0, w, h, self.selectionColor )
 		end
 	},
 	-- Outlined button (no fill)
 	{
-		paint = function(self, w, h)
-			surface.DrawOutlinedRect(0, 0, w, h)
+		paint = function( self, w, h )
+			surface.DrawOutlinedRect( 0, 0, w, h )
 		end,
-		hover = function(self, w, h)
-			surface.DrawOutlinedRect(0, 0, w, h)
+		hover = function( self, w, h )
+			surface.DrawOutlinedRect( 0, 0, w, h )
 		end,
-		selection = function(self, w, h)
-			surface.DrawOutlinedRect(0, 0, w, h)
+		selection = function( self, w, h )
+			surface.DrawOutlinedRect( 0, 0, w, h )
 		end
 	}
 }
@@ -66,65 +67,79 @@ local BUTTON_TYPES = {
 -- Fraction animation types (filled)
 local BUTTON_PAINTS = {
 	-- 1: Left to right
-	function(self, w, h)
-		draw.RoundedBox(0, 0, 0, w * self.fraction, h, self.fractionColor)
+	function( self, w, h )
+		draw.RoundedBox( 0, 0, 0, w * self.fraction, h, self.fractionColor )
 	end,
 	-- 2: Sides to center
-	function(self, w, h)
-		draw.RoundedBox(0, 0, 0, w * HALF * self.fraction, h, self.fractionColor)
-		draw.RoundedBox(0, w * (1 - self.fraction * HALF), 0, w * HALF * self.fraction, h, self.fractionColor)
+	function( self, w, h )
+
+		draw.RoundedBox( 0, 0, 0, w * HALF * self.fraction, h, self.fractionColor )
+		draw.RoundedBox( 0, w * ( 1 - self.fraction * HALF ), 0, w * HALF * self.fraction, h, self.fractionColor )
+
 	end,
 	-- 3: Center to sides
-	function(self, w, h)
-		draw.RoundedBox(0, w * HALF, 0, w * HALF * self.fraction, h, self.fractionColor)
-		draw.RoundedBox(0, w * HALF * (1 - self.fraction) + 1, 0, (w + 1) * HALF * self.fraction, h, self.fractionColor)
+	function( self, w, h )
+
+		draw.RoundedBox( 0, w * HALF, 0, w * HALF * self.fraction, h, self.fractionColor )
+		draw.RoundedBox( 0, w * HALF * ( 1 - self.fraction ) + 1, 0, ( w + 1 ) * HALF * self.fraction, h, self.fractionColor )
+
 	end,
 	-- 4: Bottom to top
-	function(self, w, h)
-		draw.RoundedBox(0, 0, h * (1 - self.fraction), w, h * self.fraction, self.fractionColor)
+	function( self, w, h )
+		draw.RoundedBox( 0, 0, h * ( 1 - self.fraction ), w, h * self.fraction, self.fractionColor )
 	end,
 	-- 5: Running stripe
-	function(self, w, h)
-		draw.RoundedBox(0, w * self.fraction - w * HALF, 0, w * STRIPE_WIDTH, h, self.fractionColor)
-		self.fraction = (self.fraction + FrameTime() * STRIPE_SPEED) % STRIPE_PERIOD
+	function( self, w, h )
+
+		draw.RoundedBox( 0, w * self.fraction - w * HALF, 0, w * STRIPE_WIDTH, h, self.fractionColor )
+		self.fraction = ( self.fraction + FrameTime() * STRIPE_SPEED ) % STRIPE_PERIOD
+
 	end
 }
 
 -- Fraction animation types (outlined)
 local BUTTON_TRANSPARENT_PAINTS = {
 	-- 1: Left to right
-	function(self, w, h)
-		surface.DrawLine(0, 0, w * self.fraction, 0)
-		surface.DrawLine(0, h - 1, w * self.fraction, h - 1)
-		if self.fraction ~= 0 then surface.DrawLine(0, 0, 0, h) end
-		if self.fraction == 1 then surface.DrawLine(w - 1, 0, w - 1, h) end
+	function( self, w, h )
+
+		surface.DrawLine( 0, 0, w * self.fraction, 0 )
+		surface.DrawLine( 0, h - 1, w * self.fraction, h - 1 )
+		if self.fraction ~= 0 then surface.DrawLine( 0, 0, 0, h ) end
+		if self.fraction == 1 then surface.DrawLine( w - 1, 0, w - 1, h ) end
+
 	end,
 	-- 2: Sides to center
-	function(self, w, h)
-		surface.DrawLine(0, 0, w * HALF * self.fraction, 0)
-		surface.DrawLine(0, h - 1, w * OUTLINED_OVERLAP * self.fraction, h - 1)
-		surface.DrawLine(w, 0, w * (1 - OUTLINED_OVERLAP * self.fraction), 0)
-		surface.DrawLine(w, h - 1, w * (1 - HALF * self.fraction), h - 1)
+	function( self, w, h )
+
+		surface.DrawLine( 0, 0, w * HALF * self.fraction, 0 )
+		surface.DrawLine( 0, h - 1, w * OUTLINED_OVERLAP * self.fraction, h - 1 )
+		surface.DrawLine( w, 0, w * ( 1 - OUTLINED_OVERLAP * self.fraction ), 0 )
+		surface.DrawLine( w, h - 1, w * ( 1 - HALF * self.fraction ), h - 1 )
 		if self.fraction == 0 then return end
-		surface.DrawLine(0, 0, 0, h)
-		surface.DrawLine(w - 1, 0, w - 1, h)
+		surface.DrawLine( 0, 0, 0, h )
+		surface.DrawLine( w - 1, 0, w - 1, h )
+
 	end,
 	-- 3: Center to sides
-	function(self, w, h)
-		surface.DrawLine(w * HALF, 0, w * HALF * (1 - self.fraction), 0)
-		surface.DrawLine(w * HALF, h - 1, w * HALF * (1 - self.fraction), h - 1)
-		surface.DrawLine(w * HALF, h - 1, w * HALF + w * HALF * self.fraction, h - 1)
-		surface.DrawLine(w * HALF, 0, w * HALF + w * HALF * self.fraction, 0)
+	function( self, w, h )
+
+		surface.DrawLine( w * HALF, 0, w * HALF * ( 1 - self.fraction ), 0 )
+		surface.DrawLine( w * HALF, h - 1, w * HALF * ( 1 - self.fraction ), h - 1 )
+		surface.DrawLine( w * HALF, h - 1, w * HALF + w * HALF * self.fraction, h - 1 )
+		surface.DrawLine( w * HALF, 0, w * HALF + w * HALF * self.fraction, 0 )
 		if self.fraction ~= 1 then return end
-		surface.DrawLine(0, 0, 0, h)
-		surface.DrawLine(w - 1, 0, w - 1, h)
+		surface.DrawLine( 0, 0, 0, h )
+		surface.DrawLine( w - 1, 0, w - 1, h )
+
 	end,
 	-- 4: Bottom to top
-	function(self, w, h)
-		surface.DrawLine(0, h, 0, h * (1 - self.fraction))
-		surface.DrawLine(w - 1, h, w - 1, h * (1 - self.fraction))
-		if self.fraction == 1 then surface.DrawLine(0, 0, w, 0) end
-		if self.fraction ~= 0 then surface.DrawLine(0, h - 1, w, h - 1) end
+	function( self, w, h )
+
+		surface.DrawLine( 0, h, 0, h * ( 1 - self.fraction ) )
+		surface.DrawLine( w - 1, h, w - 1, h * ( 1 - self.fraction ) )
+		if self.fraction == 1 then surface.DrawLine( 0, 0, w, 0 ) end
+		if self.fraction ~= 0 then surface.DrawLine( 0, h - 1, w, h - 1 ) end
+
 	end,
 }
 
@@ -136,10 +151,10 @@ local BUTTON_TRANSPARENT_PAINTS = {
 function PANEL:Init()
 
 	-- Base setup
-	self:SetMouseInputEnabled(true)
-	self:SetContentAlignment(ALIGN_CENTER)
-	self:SetFont('TeraLibResizableFont')
-	self:SetText('')
+	self:SetMouseInputEnabled( true )
+	self:SetContentAlignment( ALIGN_CENTER )
+	self:SetFont( 'TeraLibResizableFont' )
+	self:SetText( '' )
 
 	-- State variables
 	self.fraction = 0
@@ -147,10 +162,10 @@ function PANEL:Init()
 	self.select = false
 
 	-- Default colors
-	self.color = TeraLib.vgui.appearance.ButtonColor
-	self.hoverColor = TeraLib.vgui.appearance.Hover
-	self.fractionColor = TeraLib.vgui.appearance.Fraction
-	self.selectionColor = TeraLib.vgui.appearance.Selection
+	self.color = TeraLib.vgui.appearance.buttonColor
+	self.hoverColor = TeraLib.vgui.appearance.hover
+	self.fractionColor = TeraLib.vgui.appearance.fraction
+	self.selectionColor = TeraLib.vgui.appearance.selection
 
 	-- Drawing functions (set in SetupFromData)
 	self.hoverPaint = nil
@@ -187,7 +202,7 @@ end
 		- type: number - 1 filled, >1 outlined fraction draw
 		- think: function(self) - custom Think hook
 ]]--
-function PANEL:SetupFromData(data)
+function PANEL:SetupFromData( data )
 
 	if not data then return end
 
@@ -195,15 +210,15 @@ function PANEL:SetupFromData(data)
 	data.alignment = data.alignment or ALIGN_CENTER
 
 	-- Base parameters from Label
-	if data.text then self:SetText(data.text) end
-	if data.size then self:SetSize(data.size.x, data.size.y) end
-	if data.pos then self:SetPos(data.pos.x, data.pos.y) end
-	if data.font then self:SetFont(data.font) end
-	if data.alignment then self:SetContentAlignment(data.alignment) end
-	if data.dock then self:Dock(data.dock) end
+	if data.text then self:SetText( data.text ) end
+	if data.size then self:SetSize( data.size.x, data.size.y ) end
+	if data.pos then self:SetPos( data.pos.x, data.pos.y ) end
+	if data.font then self:SetFont( data.font ) end
+	if data.alignment then self:SetContentAlignment( data.alignment ) end
+	if data.dock then self:Dock( data.dock ) end
 
 	if data.dockMargin then
-		self:DockMargin(data.dockMargin[1], data.dockMargin[2], data.dockMargin[3], data.dockMargin[4])
+		self:DockMargin( data.dockMargin[ 1 ], data.dockMargin[ 2 ], data.dockMargin[ 3 ], data.dockMargin[ 4 ] )
 	end
 
 	-- Colors
@@ -214,14 +229,14 @@ function PANEL:SetupFromData(data)
 
 	-- DoClick with sound
 	if data.DoClick then
-		self.DoClick = function(s)
-			surface.PlaySound('Weapon_AR2.Empty')
-			data.DoClick(s)
+		self.DoClick = function( s )
+			surface.PlaySound( 'Weapon_AR2.Empty' )
+			data.DoClick( s )
 		end
 	end
 
 	-- enabled/disabled state
-	if data.disable then self:SetEnabled(not data.disable) end
+	if data.disable then self:SetEnabled( not data.disable ) end
 
 	-- Drawing type configuration
 	self.noBgColor = data.noBgColor or false
@@ -234,20 +249,15 @@ function PANEL:SetupFromData(data)
 	end
 
 	-- Choose drawing type
-	local buttonType = BUTTON_TYPES[self.noBgColor and TYPE_OUTLINED or TYPE_FILLED]
+	local buttonType = BUTTON_TYPES[ self.noBgColor and TYPE_OUTLINED or TYPE_FILLED ]
 	self.hoverPaint = buttonType.hover
 	self.basicPaint = buttonType.paint
 	self.selectionPaint = buttonType.selection
 
-	-- Choose fraction animation type
+	-- Choose fraction animation type: outlined for type > 1, filled otherwise
 	if self.fractionType then
-		if data.type and data.type > TYPE_FILLED then
-			-- Transparent type (outlined)
-			self.fractionPaint = BUTTON_TRANSPARENT_PAINTS[self.fractionType]
-		else
-			-- Standard type (filled)
-			self.fractionPaint = BUTTON_PAINTS[self.fractionType]
-		end
+		local paints = ( data.type and data.type > TYPE_FILLED ) and BUTTON_TRANSPARENT_PAINTS or BUTTON_PAINTS
+		self.fractionPaint = paints[ self.fractionType ]
 	end
 
 	-- Custom Think function
@@ -260,7 +270,7 @@ end
 	with a no-op and the base/hover colors are darkened to convey the state.
 	@param enable boolean - true to enable, false to disable
 ]]--
-function PANEL:SetEnabled(enable)
+function PANEL:SetEnabled( enable )
 
 	self.enabled = enable
 
@@ -277,11 +287,31 @@ function PANEL:SetEnabled(enable)
 	-- Darken colors
 	local baseColor = self.color
 	self.color = Color(
-		math.max(0, baseColor.r - DARKEN_AMOUNT),
-		math.max(0, baseColor.g - DARKEN_AMOUNT),
-		math.max(0, baseColor.b - DARKEN_AMOUNT)
+		math.max( 0, baseColor.r - DARKEN_AMOUNT ),
+		math.max( 0, baseColor.g - DARKEN_AMOUNT ),
+		math.max( 0, baseColor.b - DARKEN_AMOUNT )
 	)
 	self.hoverColor = self.color
+
+end
+
+--[[
+	Advance the fraction animation in/out based on hover when fractionOnHover is enabled.
+	@param hover boolean - whether the button is hovered
+]]--
+function PANEL:updateFraction( hover )
+
+	if not self.fractionOnHover then return end
+
+	local speed = FrameTime() * FRACTION_ANIM_SPEED
+
+	if hover and self.fraction < 1 then
+		self.fraction = self.fraction + speed
+	elseif not hover and self.fractionType and self.fractionType > 0 and self.fraction > 0 then
+		self.fraction = self.fraction - speed
+	end
+
+	self.fraction = math.Clamp( self.fraction, 0, 1 )
 
 end
 
@@ -292,26 +322,12 @@ end
 ]]--
 function PANEL:Think()
 
-	local speed = FrameTime() * FRACTION_ANIM_SPEED
 	local hover = self:IsHovered()
 
 	-- Cursor
-	if hover and self.enabled then
-		self:SetCursor('hand')
-	elseif hover and not self.enabled then
-		self:SetCursor('no')
-	end
+	if hover then self:SetCursor( self.enabled and 'hand' or 'no' ) end
 
-	-- Fraction animation on hover
-	if self.fractionOnHover then
-		if hover and self.fraction < 1 then
-			self.fraction = self.fraction + speed
-		elseif not hover and self.fractionType and self.fractionType > 0 and self.fraction > 0 then
-			self.fraction = self.fraction - speed
-		end
-
-		self.fraction = math.Clamp(self.fraction, 0, 1)
-	end
+	self:updateFraction( hover )
 
 	-- Custom Think logic
 	if self.customThink then self:customThink() end
@@ -324,31 +340,31 @@ end
 	@param w number - panel width
 	@param h number - panel height
 ]]--
-function PANEL:Paint(w, h)
+function PANEL:Paint( w, h )
 
 	local hover = self:IsHovered()
 
 	-- Base or hover drawing
 	if hover then
-		surface.SetDrawColor(self.hoverColor)
-		self:hoverPaint(w, h)
+		surface.SetDrawColor( self.hoverColor )
+		self:hoverPaint( w, h )
 	else
-		surface.SetDrawColor(self.color)
-		self:basicPaint(w, h)
+		surface.SetDrawColor( self.color )
+		self:basicPaint( w, h )
 	end
 
 	-- Selection state drawing
 	if self.select then
-		surface.SetDrawColor(self.selectionColor)
-		self:selectionPaint(w, h)
+		surface.SetDrawColor( self.selectionColor )
+		self:selectionPaint( w, h )
 	end
 
 	-- Fraction animation drawing
-	if not (self.fractionType and self.fractionPaint) then return end
-	surface.SetDrawColor(self.fractionColor)
-	self:fractionPaint(w, h)
+	if not ( self.fractionType and self.fractionPaint ) then return end
+	surface.SetDrawColor( self.fractionColor )
+	self:fractionPaint( w, h )
 
 end
 
 -- Component registration
-vgui.Register('TeraLibColorableButton', PANEL, 'DLabel')
+vgui.Register( 'TeraLibColorableButton', PANEL, 'DLabel' )

@@ -5,19 +5,23 @@ local COLOR_CELL_SPACE = 10
 local COLOR_CELL_PADDING = 5
 local COLOR_LABEL_HEIGHT = 20
 local COLOR_BUTTON_HEIGHT = 24
+local SETTINGS_WIDTH = 1300
+local SETTINGS_HEIGHT = 800
+local ABOUT_TEXT_PADDING = 10
+local DEFAULT_FONT = 'TeraLibResizableFont'
 
 -- Order matches TeraLib.vgui.SaveColors arguments
 local COLOR_FIELDS = {
-	{ key = 'Base', phrase = 'TeraLib.BaseColor' },
-	{ key = 'SecondBase', phrase = 'TeraLib.SecondColor' },
-	{ key = 'ButtonColor', phrase = 'TeraLib.ButtonColor' },
-	{ key = 'Hover', phrase = 'TeraLib.HoverColor' },
-	{ key = 'Fraction', phrase = 'TeraLib.Fraction' },
-	{ key = 'ScrollPanelColor', phrase = 'TeraLib.ScrollPanel', alpha = true },
-	{ key = 'ScrollHead', phrase = 'TeraLib.ScrollHead', alpha = true },
-	{ key = 'Selection', phrase = 'TeraLib.Selection' },
-	{ key = 'Enable', phrase = 'TeraLib.CheckBoxEnable' },
-	{ key = 'Disable', phrase = 'TeraLib.CheckBoxDisable' },
+	{ key = 'base', phrase = 'TeraLib.BaseColor' },
+	{ key = 'secondBase', phrase = 'TeraLib.SecondColor' },
+	{ key = 'buttonColor', phrase = 'TeraLib.ButtonColor' },
+	{ key = 'hover', phrase = 'TeraLib.HoverColor' },
+	{ key = 'fraction', phrase = 'TeraLib.Fraction' },
+	{ key = 'scrollPanelColor', phrase = 'TeraLib.ScrollPanel', alpha = true },
+	{ key = 'scrollHead', phrase = 'TeraLib.ScrollHead', alpha = true },
+	{ key = 'selection', phrase = 'TeraLib.Selection' },
+	{ key = 'enable', phrase = 'TeraLib.CheckBoxEnable' },
+	{ key = 'disable', phrase = 'TeraLib.CheckBoxDisable' },
 }
 
 local function copyColor( color )
@@ -39,7 +43,7 @@ local function buildAppearancePanel()
 	local panel = vgui.Create( 'DPanel' )
 
 	function panel:Paint( w, h )
-		draw.RoundedBox( 0, 0, 0, w, h, app.Base )
+		draw.RoundedBox( 0, 0, 0, w, h, app.base )
 	end
 
 	-- BOTTOM docks have to be created before FILL ones
@@ -51,7 +55,6 @@ local function buildAppearancePanel()
 		dockMargin = { padX, padY, padX, padY },
 		fractionOnHover = true,
 		DoClick = function()
-
 			local colors = {}
 			for i, field in ipairs( COLOR_FIELDS ) do
 				colors[ i ] = pending[ field.key ] or false
@@ -61,7 +64,6 @@ local function buildAppearancePanel()
 			TeraLib.vgui.SaveColors( unpack( colors, 1, #COLOR_FIELDS ) )
 			hook.Run( 'TeraLib.vgui.Reload' )
 			TeraLib.vgui.ShowSettings( TeraLib.lang.GetPhrase( 'TeraLib.vgui' ) )
-
 		end,
 	} )
 
@@ -79,7 +81,7 @@ local function buildAppearancePanel()
 		cell:DockPadding( padX, padY, padX, padY )
 
 		function cell:Paint( w, h )
-			draw.RoundedBox( 0, 0, 0, w, h, app.SecondBase )
+			draw.RoundedBox( 0, 0, 0, w, h, app.secondBase )
 		end
 
 		TeraLib.vgui.Label( {
@@ -124,25 +126,23 @@ function TeraLib.vgui.SettingsWindow()
 	local window = TeraLib.vgui.Window( {
 		text = TeraLib.lang.GetPhrase( 'TeraLib.Settings' ),
 		size = {
-			x = TeraLib.util.ScrW( 1300 ),
-			y = TeraLib.util.ScrH( 800 ),
+			x = TeraLib.util.ScrW( SETTINGS_WIDTH ),
+			y = TeraLib.util.ScrH( SETTINGS_HEIGHT ),
 		},
 		center = true,
 	} )
 
-	local sheet = TeraLib.vgui.PropertySheetVertical({
+	local sheet = TeraLib.vgui.PropertySheetVertical( {
 		parent = window
-	})
+	} )
 
 	function window:AddCategory( name, panel )
-
 		sheet:AddSheets {
 			{
 				text = name,
 				tab = panel
 			}
 		}
-
 	end
 
 	function window:OpenPage( index )
@@ -154,11 +154,13 @@ function TeraLib.vgui.SettingsWindow()
 end
 
 function TeraLib.vgui.ShowSettings( page )
-	if not IsValid( TeraLib.vgui.Settings ) then return end
+
+	if not IsValid( TeraLib.vgui.settings ) then return end
 	-- Console command passes the player as the first argument
 	page = ( isnumber( page ) or isstring( page ) ) and page or 1
-	TeraLib.vgui.Settings:Show()
-	TeraLib.vgui.Settings:OpenPage( page or 1 )
+	TeraLib.vgui.settings:Show()
+	TeraLib.vgui.settings:OpenPage( page or 1 )
+
 end
 
 
@@ -242,33 +244,31 @@ TeraLib.OnReady( 'vgui', '__TeraLib.InitSettingsCategories', function()
 	local aboutPanel = vgui.Create( 'DPanel' )
 
 	function aboutPanel:Paint( w, h )
-
-		draw.RoundedBox( 0, 0, 0, w, h, TeraLib.vgui.appearance.Base )
+		draw.RoundedBox( 0, 0, 0, w, h, TeraLib.vgui.appearance.base )
 
 		if self.calculatedText then
-			draw.DrawCalculatedMultilineText( self.calculatedText, 'TeraLibResizableFont', TeraLib.util.ScrW( 10 ), TeraLib.util.ScrH( 10 ) )
+			draw.DrawCalculatedMultilineText( self.calculatedText, DEFAULT_FONT, TeraLib.util.ScrW( ABOUT_TEXT_PADDING ), TeraLib.util.ScrH( ABOUT_TEXT_PADDING ) )
 		end
 
-		if self.oldw == w and self.oldh == h then
-			self.calculatedText = TeraLib.util.WrapText( TeraLib.lang.GetPhrase( 'TeraLib.Explanation' ), w - TeraLib.util.ScrW( 20 ), 'TeraLibResizableFont' )
+		if self.oldW == w and self.oldH == h then
+			self.calculatedText = TeraLib.util.WrapText( TeraLib.lang.GetPhrase( 'TeraLib.Explanation' ), w - TeraLib.util.ScrW( ABOUT_TEXT_PADDING * 2 ), DEFAULT_FONT )
 			return
 		end
 
-		self.oldw = w
-		self.oldh = h
-
+		self.oldW = w
+		self.oldH = h
 	end
 
 	TeraLib.vgui.PoweredBy { parent = aboutPanel }
 
-	TeraLib.vgui.Settings:AddCategory( TeraLib.lang.GetPhrase( 'TeraLib.About' ), aboutPanel )
-	TeraLib.vgui.Settings:AddCategory( TeraLib.lang.GetPhrase( 'TeraLib.vgui' ), buildAppearancePanel() )
+	TeraLib.vgui.settings:AddCategory( TeraLib.lang.GetPhrase( 'TeraLib.About' ), aboutPanel )
+	TeraLib.vgui.settings:AddCategory( TeraLib.lang.GetPhrase( 'TeraLib.vgui' ), buildAppearancePanel() )
 
 	--[[-- ListView demo with random data
 	local listPanel = vgui.Create( 'DPanel' )
 
 	function listPanel:Paint( w, h )
-		draw.RoundedBox( 0, 0, 0, w, h, TeraLib.vgui.appearance.Base )
+		draw.RoundedBox( 0, 0, 0, w, h, TeraLib.vgui.appearance.base )
 	end
 
 	local refreshButton = TeraLib.vgui.ColorableButton( {
@@ -307,5 +307,6 @@ TeraLib.OnReady( 'vgui', '__TeraLib.InitSettingsCategories', function()
 		listView:AddLines( generateTestRows( TEST_LIST_ROW_COUNT ) )
 	end
 
-	TeraLib.vgui.Settings:AddCategory( 'ListView Demo', listPanel )]]
+	TeraLib.vgui.settings:AddCategory( 'ListView Demo', listPanel )]]
+
 end )

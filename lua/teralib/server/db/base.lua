@@ -1,9 +1,12 @@
+
 local DRIVER = {}
 DRIVER.__index = DRIVER
 
 function DRIVER:New() -- This will FOR SURE be replaced, if everything is alright
-	TeraLib.Logger:Fatal( 'DB', 'No SQL driver connected. How did you even do that?' )
+
+	TeraLib.logger:Fatal( 'DB', 'No SQL driver connected. How did you even do that?' )
 	error( 'TeraLib FATAL: No SQL driver connected' )
+
 end
 
 function DRIVER:Connect()
@@ -15,13 +18,13 @@ end
 function DRIVER:OnConnectionSuccess()
 end
 
-function DRIVER:MakeTable( table_name, fields, checkexists )
+function DRIVER:MakeTable( tableName, fields, checkExists )
 
-	local isMySQL = self._type == TeraLib.DB.Types.MySQL
+	local isMySQL = self.dbType == TeraLib.db.types.MySQL
 	local values = ''
 	local len = #fields
 	for ind, data in ipairs( fields ) do
-		local dataType = TeraLib.DB.DataTypes[ self._type ][ data.type ] or data.type
+		local dataType = TeraLib.db.dataTypes[ self.dbType ][ data.type ] or data.type
 		local default = data.default
 
 		local value = self:Escape( data.name ) .. ' ' .. dataType .. ( data.len ~= nil and isMySQL and ( '(' .. data.len .. ')' ) or '' ) .. ' '
@@ -35,16 +38,17 @@ function DRIVER:MakeTable( table_name, fields, checkexists )
 		values = values .. value .. ( len > ind and ',' or '' )
 	end
 
-	self:KAQuery( 'CREATE TABLE ' .. ( checkexists and 'IF NOT EXISTS ' or ' ' ) .. table_name .. '(' .. values .. ');' )
+	self:KAQuery( 'CREATE TABLE ' .. ( checkExists and 'IF NOT EXISTS ' or ' ' ) .. tableName .. '(' .. values .. ');' )
 
 end
 
 function DRIVER:BuildQuery( query, args )
+
 	local count = 0
 
 	local q, amount = query:gsub( '?', function()
 		count = count + 1
-		local v = args[count]
+		local v = args[ count ]
 
 		if v == nil then return 'NULL' end
 		if isnumber( v ) then return tostring( v ) end
@@ -54,10 +58,11 @@ function DRIVER:BuildQuery( query, args )
 	end )
 
 	if #args < amount then
-		TeraLib.Logger:Warn( 'DB', 'BuildQuery: Not enough arguments for placeholders! Expected %d, got %d', amount, #args )
+		TeraLib.logger:Warn( 'DB', 'BuildQuery: Not enough arguments for placeholders! Expected %d, got %d', amount, #args )
 	end
 
 	return q
+
 end
 
 function DRIVER:KAQuery()
@@ -71,7 +76,7 @@ end
 
 function DRIVER:QueryMany( query, args, callback )
 
-	local queries = { TeraLib.DB.DataTypes[ self._type ].BeginWord }
+	local queries = { TeraLib.db.dataTypes[ self.dbType ].BeginWord }
 	for _, row in ipairs( args ) do
 		table.insert( queries, self:BuildQuery( query, row ) .. ';' )
 	end
@@ -80,6 +85,7 @@ function DRIVER:QueryMany( query, args, callback )
 	local queryString = table.concat( queries, ' ' )
 
 	self:KAQuery( queryString, nil, callback )
+
 end
 
 function DRIVER:Disconnect()

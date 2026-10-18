@@ -1,3 +1,4 @@
+
 --[[
 	TeraLib Window Component
 	Themed top-level window with title bar, close button, optional dragging
@@ -7,13 +8,13 @@
 
 	Base class: EditablePanel
 	Usage:
-		local window = vgui.Create('TeraLibWindow')
-		window:SetupFromData({
+		local window = vgui.Create( 'TeraLibWindow' )
+		window:SetupFromData( {
 			text = 'Hello',
-			size = {x = 600, y = 400},
+			size = { x = 600, y = 400 },
 			center = true,
 			isDraggable = true
-		})
+		} )
 		local workspace = window:GetWorkspace()
 ]]--
 
@@ -47,8 +48,9 @@ local PANEL = {}
 local ANIMS = {
 	-- 1: Uniform increase/decrease
 	-- ZEROTOFULL
-	function(self)
-		local frt = TeraLib.vgui.LastFrameTime / (self.animTime or DEFAULT_ANIM_TIME)
+	function( self )
+
+		local frt = TeraLib.vgui.LastFrameTime / ( self.animTime or DEFAULT_ANIM_TIME )
 		local ox, oy = self.opennessX, self.opennessY
 
 		if self.open then
@@ -69,19 +71,21 @@ local ANIMS = {
 		if ox == 1 and oy == 1 then return end
 		if ox == 0 and oy == 0 then self:Hide() end
 
-		local targetW, targetH = self.size[1], self.size[2]
-		self:SetSize(targetW * ox, targetH * oy)
-		if self.pos then self:SetPos(self.pos.x + targetW * HALF * (1 - ox), self.pos.y + targetH * HALF * (1 - oy)) end
+		local targetW, targetH = self.size[ 1 ], self.size[ 2 ]
+		self:SetSize( targetW * ox, targetH * oy )
+		if self.pos then self:SetPos( self.pos.x + targetW * HALF * ( 1 - ox ), self.pos.y + targetH * HALF * ( 1 - oy ) ) end
 		if self.center then self:Center() end
+
 	end,
 
 	-- 2: Height first, then width
 	-- SHUTTER
-	function(self)
-		local frt = TeraLib.vgui.LastFrameTime / (self.animTime or DEFAULT_ANIM_TIME)
+	function( self )
+
+		local frt = TeraLib.vgui.LastFrameTime / ( self.animTime or DEFAULT_ANIM_TIME )
 		local ox, oy = self.opennessX, self.opennessY
-		local targetW, targetH = self.size[1], self.size[2]
-		local minOy = targetH > 0 and (TeraLib.util.ScrH(MIN_FRAME_HEIGHT_PX) / targetH) or 0
+		local targetW, targetH = self.size[ 1 ], self.size[ 2 ]
+		local minOy = targetH > 0 and ( TeraLib.util.ScrH( MIN_FRAME_HEIGHT_PX ) / targetH ) or 0
 
 		if self.open then
 			self:Show()
@@ -105,19 +109,21 @@ local ANIMS = {
 
 		if ox == 1 and oy == 1 then return end
 
-		self:SetSize(targetW * ox, targetH * oy)
+		self:SetSize( targetW * ox, targetH * oy )
 		if ox == 0 and oy <= minOy then self:Hide() end
-		if self.pos then self:SetPos(self.pos.x, self.pos.y) end
-		if self.center then self:SetPos(TeraLib.util.CenterX - targetW * HALF, TeraLib.util.CenterY - targetH * HALF) end
+		if self.pos then self:SetPos( self.pos.x, self.pos.y ) end
+		if self.center then self:SetPos( TeraLib.util.CenterX - targetW * HALF, TeraLib.util.CenterY - targetH * HALF ) end
+
 	end,
 
 	-- 3: Show from first func, Hide from second
 	-- TVLIKE
-	function(self)
-		local frt = TeraLib.vgui.LastFrameTime / (self.animTime or DEFAULT_ANIM_TIME)
+	function( self )
+
+		local frt = TeraLib.vgui.LastFrameTime / ( self.animTime or DEFAULT_ANIM_TIME )
 		local ox, oy = self.opennessX, self.opennessY
-		local targetW, targetH = self.size[1], self.size[2]
-		local minOy = targetH > 0 and (TeraLib.util.ScrH(MIN_FRAME_HEIGHT_PX) / targetH) or 0
+		local targetW, targetH = self.size[ 1 ], self.size[ 2 ]
+		local minOy = targetH > 0 and ( TeraLib.util.ScrH( MIN_FRAME_HEIGHT_PX ) / targetH ) or 0
 
 		if self.open then
 			self:Show()
@@ -140,10 +146,11 @@ local ANIMS = {
 
 		if ox == 1 and oy == 1 then return end
 
-		self:SetSize(targetW * ox, targetH * oy)
+		self:SetSize( targetW * ox, targetH * oy )
 		if ox == 0 and oy <= minOy then self:Hide() end
-		if self.pos then self:SetPos(self.pos.x + targetW * HALF * (1 - ox), self.pos.y + targetH * HALF * (1 - oy)) end
+		if self.pos then self:SetPos( self.pos.x + targetW * HALF * ( 1 - ox ), self.pos.y + targetH * HALF * ( 1 - oy ) ) end
 		if self.center then self:Center() end
+
 	end
 }
 
@@ -155,7 +162,7 @@ function PANEL:Init()
 
 	-- Animation variables
 	self.open = false
-	self.size = {0, 0}
+	self.size = { 0, 0 }
 	self.pos = nil
 	self.center = false
 	self.animTime = DEFAULT_ANIM_TIME
@@ -163,25 +170,25 @@ function PANEL:Init()
 	self.opennessY = 0
 
 	-- Dragging variables
-	self.bDragging = false
+	self.isDragging = false
 	self.offsetX = 0
 	self.offsetY = 0
 
 	-- Build window structure
-	self.drawWindow = vgui.Create('DPanel', self)
-	self.drawWindow:Dock(FILL)
-	self.drawWindow:SetBackgroundColor(TeraLib.vgui.appearance.Base)
+	self.drawWindow = vgui.Create( 'DPanel', self )
+	self.drawWindow:Dock( FILL )
+	self.drawWindow:SetBackgroundColor( TeraLib.vgui.appearance.base )
 
 	-- Workspace (working area)
-	self.workspace = vgui.Create('DPanel', self)
-	self.workspace:SetBackgroundColor(Color(0, 0, 0, 0))
-	self.workspace:Dock(FILL)
+	self.workspace = vgui.Create( 'DPanel', self )
+	self.workspace:SetBackgroundColor( color_transparent )
+	self.workspace:Dock( FILL )
 
 	-- Override workspace methods to control the main panel
 	self.workspace.parent = self.drawWindow
-	self.workspace.Hide = function(s) self:WindowHide() end
-	self.workspace.Show = function(s) self:WindowShow() end
-	self.workspace.Remove = function(s) self:Remove() end
+	self.workspace.Hide = function( s ) self:WindowHide() end
+	self.workspace.Show = function( s ) self:WindowShow() end
+	self.workspace.Remove = function( s ) self:Remove() end
 
 end
 
@@ -203,22 +210,22 @@ end
 		- animTime: number - duration of the open/close animation in seconds
 		- dontHide: boolean - keep the window visible right after creation
 ]]--
-function PANEL:SetupFromData(data)
+function PANEL:SetupFromData( data )
 
 	if not data then return end
 
 	-- Size
 	if data.size then
-		self:SetSize(data.size.x, data.size.y)
-		self.size = {data.size.x, data.size.y}
-		self.workspace.size = {data.size.x, data.size.y}
+		self:SetSize( data.size.x, data.size.y )
+		self.size = { data.size.x, data.size.y }
+		self.workspace.size = { data.size.x, data.size.y }
 		self.opennessX = 1
 		self.opennessY = 1
 	end
 
 	-- Position and centering
 	if data.pos then
-		self:SetPos(data.pos.x, data.pos.y)
+		self:SetPos( data.pos.x, data.pos.y )
 		self.pos = data.pos
 	end
 
@@ -228,25 +235,25 @@ function PANEL:SetupFromData(data)
 	end
 
 	-- Background color
-	if data.color then self:SetBackgroundColor(data.color) end
+	if data.color then self:SetBackgroundColor( data.color ) end
 
 	-- MakePopup
 	if not data.noPopup then self:MakePopup() end
 
 	-- Upper frame
 	if not data.noUpperFrame then
-		self:buildUpperFrame(data)
+		self:buildUpperFrame( data )
 	end
 
 	-- Animation and timings
-	self.Anim = ANIMS[ data.anim or TeraLib.vgui.appearance.Anim ]
+	self.anim = ANIMS[ data.anim or TeraLib.vgui.appearance.Anim ]
 	self.animTime = data.animTime or DEFAULT_ANIM_TIME
 
 	-- Hide by default
 	if not data.dontHide then self:HideNow() end
 
 	-- Register in windows list
-	table.insert(TeraLib.vgui.windows, self)
+	table.insert( TeraLib.vgui.windows, self )
 
 end
 
@@ -254,55 +261,55 @@ end
 	Build the title bar (upper frame), title label and close button.
 	@param data table - the SetupFromData parameters
 ]]--
-function PANEL:buildUpperFrame(data)
+function PANEL:buildUpperFrame( data )
 
 	local windX, _ = self:GetSize()
 
-	self.upperFrame = vgui.Create('DPanel', self)
-	self.upperFrame:SetSize(windX, data.upperFrameHeight or TeraLib.util.ScrH( UPPER_FRAME_HEIGHT ) )
-	self.upperFrame:Dock(TOP)
-	self.upperFrame:SetBackgroundColor(data.upperFrameColor or TeraLib.vgui.appearance.SecondBase)
+	self.upperFrame = vgui.Create( 'DPanel', self )
+	self.upperFrame:SetSize( windX, data.upperFrameHeight or TeraLib.util.ScrH( UPPER_FRAME_HEIGHT ) )
+	self.upperFrame:Dock( TOP )
+	self.upperFrame:SetBackgroundColor( data.upperFrameColor or TeraLib.vgui.appearance.secondBase )
 
 	local upfX, upfY = self.upperFrame:GetSize()
-	local marginXMin = TeraLib.util.ScrW(MARGIN_X_MIN)
+	local marginXMin = TeraLib.util.ScrW( MARGIN_X_MIN )
 	local margX = upfX * MARGIN_X_RATIO > marginXMin and upfX * MARGIN_X_RATIO or marginXMin
-	local margY = upfY * MARGIN_Y_RATIO - TeraLib.util.ScrH(MARGIN_Y_OFFSET)
+	local margY = upfY * MARGIN_Y_RATIO - TeraLib.util.ScrH( MARGIN_Y_OFFSET )
 
 	-- Title
-	self.title = vgui.Create('TeraLibLabel', self.upperFrame)
-	self.title:SetupFromData({
+	self.title = vgui.Create( 'TeraLibLabel', self.upperFrame )
+	self.title:SetupFromData( {
 		dock = LEFT,
-		dockMargin = {margX, margY, TeraLib.util.ScrW(TITLE_RIGHT_MARGIN), margY},
-		size = {x = upfX * TITLE_WIDTH_RATIO, y = upfY - TeraLib.util.ScrH(TITLE_INNER_PADDING)},
+		dockMargin = { margX, margY, TeraLib.util.ScrW( TITLE_RIGHT_MARGIN ), margY },
+		size = { x = upfX * TITLE_WIDTH_RATIO, y = upfY - TeraLib.util.ScrH( TITLE_INNER_PADDING ) },
 		font = data.font,
 		text = data.text or '',
 		alignment = TITLE_ALIGNMENT_LEFT
-	})
+	} )
 
 	-- Close button
-	self.closeButton = vgui.Create('TeraLibColorableButton', self.upperFrame)
-	self.closeButton:SetupFromData({
+	self.closeButton = vgui.Create( 'TeraLibColorableButton', self.upperFrame )
+	self.closeButton:SetupFromData( {
 		text = 'X',
 		font = data.font,
-		size = {x = upfY, y = upfY},
+		size = { x = upfY, y = upfY },
 		dock = RIGHT,
 		DoClick = function() self.workspace:Hide() end
-	})
+	} )
 
 	-- Dragging
 	if not data.isDraggable then return end
 
-	self.upperFrame.OnMousePressed = function(s, keyCode)
+	self.upperFrame.OnMousePressed = function( s, keyCode )
 		if keyCode ~= MOUSE_LEFT then return end
-		s:SetCursor('sizeall')
-		local x, y = s:ScreenToLocal(gui.MousePos())
+		s:SetCursor( 'sizeall' )
+		local x, y = s:ScreenToLocal( gui.MousePos() )
 		self.offsetX, self.offsetY = x, y
-		self.bDragging = true
+		self.isDragging = true
 	end
 
-	self.upperFrame.OnMouseReleased = function(s)
-		s:SetCursor('arrow')
-		self.bDragging = false
+	self.upperFrame.OnMouseReleased = function( s )
+		s:SetCursor( 'arrow' )
+		self.isDragging = false
 	end
 
 end
@@ -328,7 +335,7 @@ end
 	@param x number - opennessX value in [0..1]
 	@param y number - opennessY value in [0..1]
 ]]--
-function PANEL:SetOpenness(x, y)
+function PANEL:SetOpenness( x, y )
 
 	self.opennessX = x
 	self.opennessY = y
@@ -339,8 +346,10 @@ end
 	Start the show animation (called by workspace:Show()).
 ]]--
 function PANEL:WindowShow()
+
 	self.open = true
 	self:Think()
+
 end
 
 --[[
@@ -356,7 +365,7 @@ end
 function PANEL:HideNow()
 
 	self.open = false
-	self:SetOpenness(0, 0)
+	self:SetOpenness( 0, 0 )
 	self:Hide()
 
 end
@@ -367,7 +376,7 @@ end
 function PANEL:ShowNow()
 
 	self.open = true
-	self:SetOpenness(1, 1)
+	self:SetOpenness( 1, 1 )
 	self:Show()
 
 end
@@ -379,8 +388,8 @@ end
 function PANEL:Think()
 
 	-- Animation
-	if self.Anim then
-		self:Anim()
+	if self.anim then
+		self:anim()
 	elseif self.open then
 		self:Show()
 	else
@@ -388,10 +397,10 @@ function PANEL:Think()
 	end
 
 	-- Dragging
-	if not self.bDragging then return end
+	if not self.isDragging then return end
 	local x, y = gui.MousePos()
-	self:SetPos(x - self.offsetX, y - self.offsetY)
+	self:SetPos( x - self.offsetX, y - self.offsetY )
 
 end
 
-vgui.Register('TeraLibWindow', PANEL, 'EditablePanel')
+vgui.Register( 'TeraLibWindow', PANEL, 'EditablePanel' )

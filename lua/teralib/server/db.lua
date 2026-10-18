@@ -1,9 +1,9 @@
 
-TeraLib.DB = {
-	Registered = {},
-	Types = { SQLite = 1, MySQL = 2 },
+TeraLib.db = {
+	registered = {},
+	types = { SQLite = 1, MySQL = 2 },
 	-- If we need to transform...
-	DataTypes = {
+	dataTypes = {
 		-- SQLite
 		{
 			BeginWord = 'BEGIN;',
@@ -69,23 +69,23 @@ TeraLib.DB = {
 	}
 }
 
-function TeraLib.DB:GetDriver()
-	return self._activeDBDriver
+function TeraLib.db:GetDriver()
+	return self.activeDriver
 end
 
-function TeraLib.DB:Register( name, body )
-	self.Registered[ name ] = body
+function TeraLib.db:Register( name, body )
+	self.registered[ name ] = body
 end
 
-function TeraLib.DB:Get( name )
-	return self.Registered[ name ]
+function TeraLib.db:Get( name )
+	return self.registered[ name ]
 end
 
-function TeraLib.DB:New( db_data )
-	return self._activeDBDriver:New( db_data )
+function TeraLib.db:New( dbData )
+	return self.activeDriver:New( dbData )
 end
 
-function TeraLib.DB:GetType()
+function TeraLib.db:GetType()
 	return self.Type
 end
 
@@ -93,9 +93,11 @@ local hasMySQLoo = util.IsBinaryModuleInstalled( 'mysqloo' )
 TeraLib.PrintLoad( 'MySQLoo is ' .. ( hasMySQLoo and '' or 'NOT ' ) .. 'installed' )
 
 if hasMySQLoo then
+
 	TeraLib.PrintLoad( 'Loading MySQLoo driver...' )
-	TeraLib.DB._activeDBDriver = include( 'teralib/server/db/mysqloo.lua' )
+	TeraLib.db.activeDriver = include( 'teralib/server/db/mysqloo.lua' )
 	goto setType
+
 end
 
 --[[local hasTMySQL = util.IsBinaryModuleInstalled( 'tmysql' ) -- I... Why did I even put it here? I don't use tmysql
@@ -107,9 +109,8 @@ if hasTMySQL then
 end]]
 
 TeraLib.PrintLoad( 'Fallback to built-in SQLite driver' )
-TeraLib.DB._activeDBDriver = include( 'teralib/server/db/sqlite.lua' )
+TeraLib.db.activeDriver = include( 'teralib/server/db/sqlite.lua' )
 
 ::setType::
--- 1 = SQLite, 2 = MySQL
-TeraLib.DB.Type = TeraLib.DB._activeDBDriver._type
-TeraLib.PrintLoad( 'SQL driver type loaded: ' .. ( TeraLib.DB:GetType() == TeraLib.DB.Types.SQLite and 'SQLite' or 'MySQL' ) )
+TeraLib.db.Type = TeraLib.db.activeDriver.dbType
+TeraLib.PrintLoad( 'SQL driver type loaded: ' .. ( TeraLib.db:GetType() == TeraLib.db.types.SQLite and 'SQLite' or 'MySQL' ) )

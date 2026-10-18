@@ -1,7 +1,9 @@
+
 TeraLib = TeraLib or {}
 TeraLib.vgui = TeraLib.vgui or {}
 
 if CLIENT then
+
 	-- Button types
 	BASIC = 1
 	TRANSPARENT = 2
@@ -21,6 +23,5 @@ if CLIENT then
 	BOX = 1
 	SQUARE = 2
 	ROUND = 3
-else
 
 end

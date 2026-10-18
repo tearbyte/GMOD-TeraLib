@@ -1,98 +1,105 @@
+
 TeraLib.util = TeraLib.util or {}
 
 local BASE_SCREEN_HEIGHT = 1080
 local BASE_SCREEN_WIDTH = 1920
+local BASE_CENTER_X = BASE_SCREEN_WIDTH * 0.5
+local BASE_CENTER_Y = BASE_SCREEN_HEIGHT * 0.5
 
-local scrh, scrw = ScrH(), ScrW()
-local mscrh, mscrw = scrh / BASE_SCREEN_HEIGHT, scrw / BASE_SCREEN_WIDTH
+local scaleH, scaleW = ScrH() / BASE_SCREEN_HEIGHT, ScrW() / BASE_SCREEN_WIDTH
 
 hook.Add( 'OnScreenSizeChanged', '__TeraLib.util.UpdateScreenSize', function()
-	scrh, scrw = ScrH(), ScrW()
-	mscrh, mscrw = scrh / BASE_SCREEN_HEIGHT, scrw / BASE_SCREEN_WIDTH
 
-	TeraLib.util.CenterX = TeraLib.util.ScrW( 960 )
-	TeraLib.util.CenterY = TeraLib.util.ScrH( 540 )
+	scaleH, scaleW = ScrH() / BASE_SCREEN_HEIGHT, ScrW() / BASE_SCREEN_WIDTH
+
+	TeraLib.util.CenterX = TeraLib.util.ScrW( BASE_CENTER_X )
+	TeraLib.util.CenterY = TeraLib.util.ScrH( BASE_CENTER_Y )
 
 	-- Has to be called after sizes re-init
 	hook.Run( 'TeraLib.vgui.Reload' )
+
 end )
 
 function TeraLib.util.ScrH( height )
-	return height * mscrh
+	return height * scaleH
 end
 
 function TeraLib.util.ScrW( width )
-	return width * mscrw
+	return width * scaleW
 end
 
-TeraLib.util.CenterX = TeraLib.util.ScrW( 960 )
-TeraLib.util.CenterY = TeraLib.util.ScrH( 540 )
+TeraLib.util.CenterX = TeraLib.util.ScrW( BASE_CENTER_X )
+TeraLib.util.CenterY = TeraLib.util.ScrH( BASE_CENTER_Y )
 
-local WordsCache = {}
+local wordsCache = {}
 
-function TeraLib.util.WrapText( text, maxwidth, font )
-    surface.SetFont( font )
+function TeraLib.util.WrapText( text, maxWidth, font )
 
-    WordsCache[ font ] = WordsCache[ font ] or {}
-    local cache = WordsCache[ font ]
+	surface.SetFont( font )
 
-    local space = cache[ ' ' ]
-    if not space then
-        space = surface.GetTextSize( ' ' )
-        cache[ ' ' ] = space
-    end
+	wordsCache[ font ] = wordsCache[ font ] or {}
+	local cache = wordsCache[ font ]
 
-    local lines = {}
+	local space = cache[ ' ' ]
+	if not space then
+		space = surface.GetTextSize( ' ' )
+		cache[ ' ' ] = space
+	end
 
-    -- Разбиваем текст на абзацы по символу переноса строки \n
-    -- Добавляем \n в конец, чтобы паттерн корректно захватил последнюю строку
-    for paragraph in string.gmatch( text .. '\n', '(.-)\n' ) do
-        
-        -- Если абзац пустой (например, два \n подряд), просто добавляем пустую строку
-        if paragraph == "" then
-            lines[ #lines + 1 ] = ""
-        else
-            local line, line_n, line_w = {}, 0, 0
+	local lines = {}
 
-            for word in string.gmatch( paragraph, '%S+' ) do
-                local w = cache[ word ]
-                if not w then
-                    w = surface.GetTextSize( word )
-                    cache[ word ] = w
-                end
+	-- Split the text into paragraphs by the \n line break
+	-- Append \n so the pattern also captures the last line
+	for paragraph in string.gmatch( text .. '\n', '(.-)\n' ) do
+		-- Empty paragraph (e.g. two \n in a row) - just add an empty line
+		if paragraph == '' then
+			lines[ #lines + 1 ] = ''
+			continue
+		end
 
-                if line_n == 0 then
-                    line[ 1 ] = word
-                    line_n = 1
-                    line_w = w
-                elseif line_w + space + w <= maxwidth then
-                    line_n = line_n + 1
-                    line[ line_n ] = word
-                    line_w = line_w + space + w
-                else
-                    lines[ #lines + 1 ] = table.concat( line, ' ', 1, line_n )
-                    line[ 1 ] = word
-                    line_n = 1
-                    line_w = w
-                end
-            end
+		local line, lineN, lineW = {}, 0, 0
 
-            -- Добавляем остаток слов в конце абзаца
-            if line_n > 0 then
-                lines[ #lines + 1 ] = table.concat( line, ' ', 1, line_n )
-            end
-        end
-    end
+		for word in string.gmatch( paragraph, '%S+' ) do
+			local w = cache[ word ]
+			if not w then
+				w = surface.GetTextSize( word )
+				cache[ word ] = w
+			end
 
-    return lines
+			if lineN == 0 then
+				line[ 1 ] = word
+				lineN = 1
+				lineW = w
+			elseif lineW + space + w <= maxWidth then
+				lineN = lineN + 1
+				line[ lineN ] = word
+				lineW = lineW + space + w
+			else
+				lines[ #lines + 1 ] = table.concat( line, ' ', 1, lineN )
+				line[ 1 ] = word
+				lineN = 1
+				lineW = w
+			end
+		end
+
+		-- Add the remaining words at the end of the paragraph
+		if lineN == 0 then continue end
+		lines[ #lines + 1 ] = table.concat( line, ' ', 1, lineN )
+	end
+
+	return lines
+
 end
 
 function TeraLib.util.ClearWrapCache( font )
-	if font then
-		WordsCache[ font ] = nil
-	else
-		WordsCache = {}
+
+	if not font then
+		wordsCache = {}
+		return
 	end
+
+	wordsCache[ font ] = nil
+
 end
 
 TeraLib.SetReady( 'util' )

@@ -1,3 +1,4 @@
+
 --[[
 	TeraLib PoweredBy Component
 	Branding panel containing the TeraLib logo, a localized 'powered by' label
@@ -5,13 +6,14 @@
 
 	Base class: DPanel
 	Usage:
-		local poweredBy = vgui.Create('TeraLibPoweredBy', parent)
-		poweredBy:SetupFromData({
+		local poweredBy = vgui.Create( 'TeraLibPoweredBy', parent )
+		poweredBy:SetupFromData( {
 			dock = BOTTOM,
-			background = Color(40, 40, 40)
-		})
+			background = Color( 40, 40, 40 )
+		} )
 ]]--
 
+local PANEL_WIDTH = 1 -- Ignored, the panel is docked
 local PANEL_HEIGHT = 70
 local PANEL_PADDING = 3
 local PANEL_MARGIN = 5
@@ -31,36 +33,36 @@ function PANEL:Init()
 	local scrH = TeraLib.util.ScrH
 
 	-- Base panel setup
-	self:SetBackgroundColor(TeraLib.vgui.appearance.SecondBase)
-	self:Dock(BOTTOM)
-	self:SetSize(1, scrH(PANEL_HEIGHT))
-	self:DockPadding(scrW(PANEL_PADDING), scrH(PANEL_PADDING), scrW(PANEL_PADDING), scrH(PANEL_PADDING))
-	self:DockMargin(scrW(PANEL_MARGIN), scrH(PANEL_MARGIN), scrW(PANEL_MARGIN), scrH(PANEL_MARGIN))
+	self:SetBackgroundColor( TeraLib.vgui.appearance.secondBase )
+	self:Dock( BOTTOM )
+	self:SetSize( PANEL_WIDTH, scrH( PANEL_HEIGHT ) )
+	self:DockPadding( scrW( PANEL_PADDING ), scrH( PANEL_PADDING ), scrW( PANEL_PADDING ), scrH( PANEL_PADDING ) )
+	self:DockMargin( scrW( PANEL_MARGIN ), scrH( PANEL_MARGIN ), scrW( PANEL_MARGIN ), scrH( PANEL_MARGIN ) )
 
 	-- Create child elements
-	self.image = vgui.Create('TeraLibImage', self)
-	self.image:SetupFromData({
+	self.image = vgui.Create( 'TeraLibImage', self )
+	self.image:SetupFromData( {
 		dock = LEFT,
-		dockMargin = {scrW(CHILD_MARGIN), scrH(CHILD_MARGIN), scrW(CHILD_MARGIN), scrH(CHILD_MARGIN)},
+		dockMargin = { scrW( CHILD_MARGIN ), scrH( CHILD_MARGIN ), scrW( CHILD_MARGIN ), scrH( CHILD_MARGIN ) },
 		image = 'teralib/logo',
-		size = {x = scrW(LOGO_SIZE), y = scrW(LOGO_SIZE)}
-	})
+		size = { x = scrW( LOGO_SIZE ), y = scrW( LOGO_SIZE ) }
+	} )
 
-	self.text = vgui.Create('TeraLibLabel', self)
-	self.text:SetupFromData({
+	self.text = vgui.Create( 'TeraLibLabel', self )
+	self.text:SetupFromData( {
 		dock = TOP,
-		dockMargin = {0, scrH(CHILD_MARGIN), scrW(CHILD_MARGIN), scrH(CHILD_MARGIN)},
-		text = TeraLib.lang.GetPhrase('TeraLib.poweredby')
-	})
+		dockMargin = { 0, scrH( CHILD_MARGIN ), scrW( CHILD_MARGIN ), scrH( CHILD_MARGIN ) },
+		text = TeraLib.lang.GetPhrase( 'TeraLib.poweredby' )
+	} )
 
-	self.button = vgui.Create('TeraLibColorableButton', self)
-	self.button:SetupFromData({
+	self.button = vgui.Create( 'TeraLibColorableButton', self )
+	self.button:SetupFromData( {
 		dock = BOTTOM,
-		dockMargin = {0, scrH(CHILD_MARGIN), scrW(CHILD_MARGIN), scrH(CHILD_MARGIN)},
-		text = TeraLib.lang.GetPhrase('TeraLib.download'),
+		dockMargin = { 0, scrH( CHILD_MARGIN ), scrW( CHILD_MARGIN ), scrH( CHILD_MARGIN ) },
+		text = TeraLib.lang.GetPhrase( 'TeraLib.download' ),
 		fractionOnHover = true,
-		DoClick = function() gui.OpenURL(WORKSHOP_URL) end
-	})
+		DoClick = function() gui.OpenURL( WORKSHOP_URL ) end
+	} )
 
 end
 
@@ -71,17 +73,17 @@ end
 		- background: Color - background color override
 		- font: string - font applied to inner label and button
 ]]--
-function PANEL:SetupFromData(data)
+function PANEL:SetupFromData( data )
 
 	if not data then return end
 
-	if data.dock then self:Dock(data.dock) end
-	if data.background then self:SetBackgroundColor(data.background) end
+	if data.dock then self:Dock( data.dock ) end
+	if data.background then self:SetBackgroundColor( data.background ) end
 
 	if not data.font then return end
-	self.text:SetFont(data.font)
-	self.button:SetFont(data.font)
+	self.text:SetFont( data.font )
+	self.button:SetFont( data.font )
 
 end
 
-vgui.Register('TeraLibPoweredBy', PANEL, 'DPanel')
+vgui.Register( 'TeraLibPoweredBy', PANEL, 'DPanel' )
