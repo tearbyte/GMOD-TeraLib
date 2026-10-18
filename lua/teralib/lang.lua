@@ -171,4 +171,3 @@ TeraLib.lang.uk = {
 }
 
 TeraLib.SetReady( 'lang' )
-TeraLib.lang.Ready = true

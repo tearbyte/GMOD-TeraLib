@@ -31,8 +31,6 @@ local function loadGUI()
 
 	TeraLib.SetReady( 'vgui' )
 
-	TeraLib.vgui.Ready = true
-
 end
 
 local function unifiedThink()
