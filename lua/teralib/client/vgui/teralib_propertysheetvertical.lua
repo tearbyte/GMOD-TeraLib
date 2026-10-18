@@ -157,7 +157,7 @@ end
 --[[
 	Create a list button for a sheet and attach its tab to the canvas.
 	Shared by SetSheets and AddSheets.
-	@param buttonData table - {text, tab[, icon, DoClick]}
+	@param buttonData table - {text, tab[, DoClick]}
 	@param doClick function - default click handler from makeDoClick
 ]]--
 function PANEL:createSheetButton( buttonData, doClick )
@@ -167,7 +167,6 @@ function PANEL:createSheetButton( buttonData, doClick )
 		size = { x = self.listSize.x, y = self.buttonSize },
 		dockMargin = { scaleMargin( BUTTON_MARGIN ) },
 		text = buttonData.text or '',
-		icon = buttonData.icon,
 		dock = TOP,
 		DoClick = buttonData.DoClick or doClick,
 		fractionType = LEFTTORIGHT,
@@ -190,7 +189,7 @@ end
 	Replace all current sheets with the provided list.
 	Creates one button per entry, hides each tab by default and optionally
 	activates the entry referenced by buttons.defaultTab.
-	@param buttons table - array of {text, tab[, icon, DoClick]} entries
+	@param buttons table - array of {text, tab[, DoClick]} entries
 		- defaultTab: any - optional key into the array selected on creation
 ]]--
 function PANEL:SetSheets( buttons )
@@ -214,7 +213,7 @@ end
 
 --[[
 	Append additional sheets without removing existing ones.
-	@param buttons table - array of {text, tab[, icon, DoClick]} entries
+	@param buttons table - array of {text, tab[, DoClick]} entries
 ]]--
 function PANEL:AddSheets( buttons )
 
