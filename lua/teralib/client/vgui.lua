@@ -2,14 +2,11 @@
 local DESKTOP_WINDOW_SIZE = 1
 local TWO_PI = math.pi * 2
 
--- Initialization
-TeraLib.vgui = TeraLib.vgui or {
-	windows = {},
-	LastFrameTime = 0,
-	Second = 0,
-	SineWave = 0,
-	PulseWave = 0,
-}
+-- Initialization, TeraLib.vgui itself is already created by enums.lua
+TeraLib.vgui.LastFrameTime = 0
+TeraLib.vgui.Second = 0
+TeraLib.vgui.SineWave = 0
+TeraLib.vgui.PulseWave = 0
 
 -- Register in Desktop Windows
 list.Set( 'DesktopWindows', 'teralib', {
@@ -44,10 +41,8 @@ end
 
 local function unifiedThink()
 
-	if not TeraLib.vgui then return end
-
 	TeraLib.vgui.LastFrameTime = FrameTime()
-	TeraLib.vgui.Second = ( ( TeraLib.vgui.Second or 0 ) + TeraLib.vgui.LastFrameTime ) % 1
+	TeraLib.vgui.Second = ( TeraLib.vgui.Second + TeraLib.vgui.LastFrameTime ) % 1
 
 	-- Both lasts 1 second
 	TeraLib.vgui.SineWave = math.sin( TeraLib.vgui.Second * TWO_PI ) -- -1.0 <> 1.0
