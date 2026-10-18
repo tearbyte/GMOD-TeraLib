@@ -65,11 +65,11 @@ function PANEL:SetupFromData( data )
 	local scrollbar = self:GetVBar()
 
 	-- Colors
-	local lineBkgColor = data.lineBkgColor or TeraLib.vgui.appearance.scrollPanelColor
-	local buttonColor = data.buttonColor or TeraLib.vgui.appearance.buttonColor
-	local buttonHoverColor = data.buttonHoverColor or TeraLib.vgui.appearance.hover
-	local gripColor = data.gripColor or TeraLib.vgui.appearance.scrollHead
-	local fractionColor = data.fractionColor or TeraLib.vgui.appearance.fraction
+	local lineBkgColor = data.lineBkgColor or TeraLib.vgui.appearance.scrollTrack
+	local buttonColor = data.buttonColor or TeraLib.vgui.appearance.button
+	local buttonHoverColor = data.buttonHoverColor or TeraLib.vgui.appearance.buttonHover
+	local gripColor = data.gripColor or TeraLib.vgui.appearance.scrollGrip
+	local fractionColor = data.fractionColor or TeraLib.vgui.appearance.accent
 	local showPos = data.showPos or false
 	local showPosOffset = TeraLib.util.ScrH( SHOWPOS_OFFSET )
 

@@ -115,10 +115,10 @@ local function applyStyleToScrollbar( scrollbar )
 
 	if not IsValid( scrollbar ) then return end
 
-	local lineBkgColor = TeraLib.vgui.appearance.scrollPanelColor
-	local buttonColor = TeraLib.vgui.appearance.buttonColor
-	local buttonHoverColor = TeraLib.vgui.appearance.hover
-	local gripColor = TeraLib.vgui.appearance.scrollHead
+	local lineBkgColor = TeraLib.vgui.appearance.scrollTrack
+	local buttonColor = TeraLib.vgui.appearance.button
+	local buttonHoverColor = TeraLib.vgui.appearance.buttonHover
+	local gripColor = TeraLib.vgui.appearance.scrollGrip
 
 	function scrollbar:Paint( w, h )
 		draw.RoundedBox( 0, 0, 0, w, h, lineBkgColor )
@@ -146,13 +146,13 @@ end
 function PANEL:Init()
 
 	-- Default colors
-	self.bgColor = TeraLib.vgui.appearance.secondBase
-	self.headerColor = TeraLib.vgui.appearance.base
-	self.headerHoverColor = TeraLib.vgui.appearance.hover
-	self.lineColor = TeraLib.vgui.appearance.secondBase
-	self.altLineColor = TeraLib.vgui.appearance.base
-	self.hoverColor = TeraLib.vgui.appearance.hover
-	self.selectionColor = TeraLib.vgui.appearance.selection
+	self.bgColor = TeraLib.vgui.appearance.surface
+	self.headerColor = TeraLib.vgui.appearance.surfaceAlt
+	self.headerHoverColor = TeraLib.vgui.appearance.buttonHover
+	self.lineColor = TeraLib.vgui.appearance.surface
+	self.altLineColor = TeraLib.vgui.appearance.surfaceAlt
+	self.hoverColor = TeraLib.vgui.appearance.buttonHover
+	self.selectionColor = TeraLib.vgui.appearance.active
 	self.lineFont = DEFAULT_FONT
 	self.invertedTextColor = computeInvertedColor( self.bgColor )
 

@@ -162,10 +162,10 @@ function PANEL:Init()
 	self.select = false
 
 	-- Default colors
-	self.color = TeraLib.vgui.appearance.buttonColor
-	self.hoverColor = TeraLib.vgui.appearance.hover
-	self.fractionColor = TeraLib.vgui.appearance.fraction
-	self.selectionColor = TeraLib.vgui.appearance.selection
+	self.color = TeraLib.vgui.appearance.button
+	self.hoverColor = TeraLib.vgui.appearance.buttonHover
+	self.fractionColor = TeraLib.vgui.appearance.accent
+	self.selectionColor = TeraLib.vgui.appearance.active
 
 	-- Drawing functions (set in SetupFromData)
 	self.hoverPaint = nil

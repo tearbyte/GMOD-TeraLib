@@ -85,11 +85,11 @@ function PANEL:Init()
 	self.butPos = POS_INACTIVE
 
 	-- Default colors
-	self.activeColorTarget = TeraLib.vgui.appearance.enable
-	self.inactiveColorTarget = TeraLib.vgui.appearance.disable
+	self.activeColorTarget = TeraLib.vgui.appearance.switchOn
+	self.inactiveColorTarget = TeraLib.vgui.appearance.switchOff
 	self.activeColor = self.inactiveColorTarget
-	self.buttonColor = TeraLib.vgui.appearance.buttonColor
-	self.bgColor = TeraLib.vgui.appearance.secondBase
+	self.buttonColor = TeraLib.vgui.appearance.button
+	self.bgColor = TeraLib.vgui.appearance.surface
 
 	-- Switch type
 	self.switchType = DEFAULT_SWITCH_TYPE
@@ -101,7 +101,7 @@ end
 	@param data table - configuration parameters
 		- type: number 1..6 - visual style (1-2 plain, 3-6 with sliding knob)
 		- height: number - switch height (width is auto-derived from type)
-		- noBgColor: boolean - use Hover/SecondBase colors instead of Enable/Disable
+		- noBgColor: boolean - use buttonHover/surface colors instead of switchOn/switchOff
 		- activeColor: Color - color used when the switch is active
 		- inactiveColor: Color - color used when the switch is inactive
 		- buttonColor: Color - knob color
@@ -128,11 +128,11 @@ function PANEL:SetupFromData( data )
 
 	-- Colors
 	if data.noBgColor then
-		self.activeColorTarget = data.activeColor or TeraLib.vgui.appearance.hover
-		self.inactiveColorTarget = data.inactiveColor or TeraLib.vgui.appearance.secondBase
+		self.activeColorTarget = data.activeColor or TeraLib.vgui.appearance.buttonHover
+		self.inactiveColorTarget = data.inactiveColor or TeraLib.vgui.appearance.surface
 	else
-		self.activeColorTarget = data.activeColor or TeraLib.vgui.appearance.enable
-		self.inactiveColorTarget = data.inactiveColor or TeraLib.vgui.appearance.disable
+		self.activeColorTarget = data.activeColor or TeraLib.vgui.appearance.switchOn
+		self.inactiveColorTarget = data.inactiveColor or TeraLib.vgui.appearance.switchOff
 	end
 
 	if data.buttonColor then self.buttonColor = data.buttonColor end

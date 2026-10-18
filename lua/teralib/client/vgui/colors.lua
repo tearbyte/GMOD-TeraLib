@@ -4,16 +4,17 @@ local FONT_SIZE_BASE = 18
 local FONT_WEIGHT = 5000
 
 local THEME_KEYS = {
-	'base',
-	'secondBase',
-	'buttonColor',
-	'hover',
-	'fraction',
-	'scrollPanelColor',
-	'scrollHead',
-	'selection',
-	'enable',
-	'disable',
+	'background',
+	'surface',
+	'surfaceAlt',
+	'button',
+	'buttonHover',
+	'accent',
+	'active',
+	'scrollTrack',
+	'scrollGrip',
+	'switchOn',
+	'switchOff',
 }
 
 -- Initialize global variables
@@ -34,49 +35,32 @@ surface.CreateFont( 'TeraLibResizableFont', {
 -- Built-in preset: Sublime Text 3, also used as the default theme
 local presetSublime = {
 	name = 'Sublime Text 3',
-	base = Color( 48, 56, 65 ),
-	secondBase = Color( 68, 76, 85 ),
-	buttonColor = Color( 90, 97, 96 ),
-	hover = Color( 109, 115, 121 ),
-	fraction = Color( 116, 190, 83 ),
-	scrollPanelColor = Color( 58, 66, 75, 150 ),
-	scrollHead = Color( 80, 87, 86, 150 ),
-	selection = Color( 193, 109, 60 ),
-	enable = Color( 7, 190, 232 ),
-	disable = Color( 33, 41, 50 )
+	background = Color( 48, 56, 65 ),
+	surface = Color( 68, 76, 85 ),
+	surfaceAlt = Color( 58, 66, 75 ),
+	button = Color( 90, 97, 96 ),
+	buttonHover = Color( 109, 115, 121 ),
+	accent = Color( 116, 190, 83 ),
+	active = Color( 193, 109, 60 ),
+	scrollTrack = Color( 58, 66, 75, 150 ),
+	scrollGrip = Color( 80, 87, 86, 150 ),
+	switchOn = Color( 7, 190, 232 ),
+	switchOff = Color( 33, 41, 50 )
 }
 
 --[[
 	Save colors to file
-	@param base - base color
-	@param base2 - second base color
-	@param btn - button color
-	@param hover - hover color
-	@param frac - fraction color
-	@param scrp - scroll panel color
-	@param scrh - scroll grip color
-	@param sel - selection color
-	@param en - enabled state color
-	@param dis - disabled state color
+	@param colors table - { [themeKey] = Color }, missing keys keep the current value
 ]]--
-local function saveColors( base, base2, btn, hover, frac, scrp, scrh, sel, en, dis )
+local function saveColors( colors )
 
 	local app = TeraLib.vgui.appearance
 
-	app.base = base or app.base
-	app.secondBase = base2 or app.secondBase
-	app.buttonColor = btn or app.buttonColor
-	app.hover = hover or app.hover
-	app.fraction = frac or app.fraction
-	app.scrollPanelColor = scrp or app.scrollPanelColor
-	app.scrollHead = scrh or app.scrollHead
-	app.selection = sel or app.selection
-	app.enable = en or app.enable
-	app.disable = dis or app.disable
 	app.Anim = SHUTTER
-
 	app.presetData.cur = { Anim = app.Anim }
+
 	for _, key in ipairs( THEME_KEYS ) do
+		app[ key ] = colors[ key ] or app[ key ]
 		app.presetData.cur[ key ] = app[ key ]
 	end
 

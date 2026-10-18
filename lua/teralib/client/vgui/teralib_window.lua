@@ -177,7 +177,7 @@ function PANEL:Init()
 	-- Build window structure
 	self.drawWindow = vgui.Create( 'DPanel', self )
 	self.drawWindow:Dock( FILL )
-	self.drawWindow:SetBackgroundColor( TeraLib.vgui.appearance.base )
+	self.drawWindow:SetBackgroundColor( TeraLib.vgui.appearance.background )
 
 	-- Workspace (working area)
 	self.workspace = vgui.Create( 'DPanel', self )
@@ -268,7 +268,7 @@ function PANEL:buildUpperFrame( data )
 	self.upperFrame = vgui.Create( 'DPanel', self )
 	self.upperFrame:SetSize( windX, data.upperFrameHeight or TeraLib.util.ScrH( UPPER_FRAME_HEIGHT ) )
 	self.upperFrame:Dock( TOP )
-	self.upperFrame:SetBackgroundColor( data.upperFrameColor or TeraLib.vgui.appearance.secondBase )
+	self.upperFrame:SetBackgroundColor( data.upperFrameColor or TeraLib.vgui.appearance.surface )
 
 	local upfX, upfY = self.upperFrame:GetSize()
 	local marginXMin = TeraLib.util.ScrW( MARGIN_X_MIN )

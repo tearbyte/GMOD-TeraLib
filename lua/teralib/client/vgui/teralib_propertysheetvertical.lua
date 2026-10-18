@@ -45,12 +45,12 @@ end
 function PANEL:Init()
 
 	self:Dock( FILL )
-	self:SetBackgroundColor( TeraLib.vgui.appearance.base )
+	self:SetBackgroundColor( TeraLib.vgui.appearance.background )
 
 	-- Settings storage variables
 	self.listSize = { x = TeraLib.util.ScrW( DEFAULT_LIST_WIDTH ), y = 0 }
 	self.buttonSize = TeraLib.util.ScrH( DEFAULT_BUTTON_HEIGHT )
-	self.selectColor = TeraLib.vgui.appearance.selection
+	self.selectColor = TeraLib.vgui.appearance.active
 
 end
 
@@ -93,11 +93,11 @@ function PANEL:SetupFromData( data )
 	self.buttonSize = data.buttonSize or TeraLib.util.ScrH( DEFAULT_BUTTON_HEIGHT )
 
 	-- Selection color
-	self.selectColor = data.selectColor or TeraLib.vgui.appearance.selection
+	self.selectColor = data.selectColor or TeraLib.vgui.appearance.active
 
 	-- Create list panel
 	self.listPanel = vgui.Create( 'DPanel', self )
-	self.listPanel:SetBackgroundColor( data.listColor or TeraLib.vgui.appearance.secondBase )
+	self.listPanel:SetBackgroundColor( data.listColor or TeraLib.vgui.appearance.surface )
 	self.listPanel:Dock( data.listPos )
 	self.listPanel:DockMargin( scaleMargin( LIST_MARGIN ) )
 	self.listPanel:SetSize( self.listSize.x, self.listSize.y )
@@ -109,7 +109,7 @@ function PANEL:SetupFromData( data )
 
 	-- Create canvas (content area)
 	self.canvas = vgui.Create( 'DPanel', self )
-	self.canvas:SetBackgroundColor( data.canvasColor or TeraLib.vgui.appearance.secondBase )
+	self.canvas:SetBackgroundColor( data.canvasColor or TeraLib.vgui.appearance.surface )
 	self.canvas:Dock( FILL )
 	self.canvas:DockMargin( scaleMargin( CANVAS_MARGIN ) )
 

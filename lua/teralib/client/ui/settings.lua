@@ -10,18 +10,18 @@ local SETTINGS_HEIGHT = 800
 local ABOUT_TEXT_PADDING = 10
 local DEFAULT_FONT = 'TeraLibResizableFont'
 
--- Order matches TeraLib.vgui.SaveColors arguments
 local COLOR_FIELDS = {
-	{ key = 'base', phrase = 'TeraLib.BaseColor' },
-	{ key = 'secondBase', phrase = 'TeraLib.SecondColor' },
-	{ key = 'buttonColor', phrase = 'TeraLib.ButtonColor' },
-	{ key = 'hover', phrase = 'TeraLib.HoverColor' },
-	{ key = 'fraction', phrase = 'TeraLib.Fraction' },
-	{ key = 'scrollPanelColor', phrase = 'TeraLib.ScrollPanel', alpha = true },
-	{ key = 'scrollHead', phrase = 'TeraLib.ScrollHead', alpha = true },
-	{ key = 'selection', phrase = 'TeraLib.Selection' },
-	{ key = 'enable', phrase = 'TeraLib.CheckBoxEnable' },
-	{ key = 'disable', phrase = 'TeraLib.CheckBoxDisable' },
+	{ key = 'background', phrase = 'TeraLib.Color.Background' },
+	{ key = 'surface', phrase = 'TeraLib.Color.Surface' },
+	{ key = 'surfaceAlt', phrase = 'TeraLib.Color.SurfaceAlt' },
+	{ key = 'button', phrase = 'TeraLib.Color.Button' },
+	{ key = 'buttonHover', phrase = 'TeraLib.Color.ButtonHover' },
+	{ key = 'accent', phrase = 'TeraLib.Color.Accent' },
+	{ key = 'active', phrase = 'TeraLib.Color.Active' },
+	{ key = 'scrollTrack', phrase = 'TeraLib.Color.ScrollTrack', alpha = true },
+	{ key = 'scrollGrip', phrase = 'TeraLib.Color.ScrollGrip', alpha = true },
+	{ key = 'switchOn', phrase = 'TeraLib.Color.SwitchOn' },
+	{ key = 'switchOff', phrase = 'TeraLib.Color.SwitchOff' },
 }
 
 local function copyColor( color )
@@ -43,7 +43,7 @@ local function buildAppearancePanel()
 	local panel = vgui.Create( 'DPanel' )
 
 	function panel:Paint( w, h )
-		draw.RoundedBox( 0, 0, 0, w, h, app.base )
+		draw.RoundedBox( 0, 0, 0, w, h, app.background )
 	end
 
 	-- BOTTOM docks have to be created before FILL ones
@@ -55,13 +55,7 @@ local function buildAppearancePanel()
 		dockMargin = { padX, padY, padX, padY },
 		fractionOnHover = true,
 		DoClick = function()
-			local colors = {}
-			for i, field in ipairs( COLOR_FIELDS ) do
-				colors[ i ] = pending[ field.key ] or false
-			end
-
-			-- false keeps the current value, same as nil, but doesn't break unpack
-			TeraLib.vgui.SaveColors( unpack( colors, 1, #COLOR_FIELDS ) )
+			TeraLib.vgui.SaveColors( pending )
 			hook.Run( 'TeraLib.vgui.Reload' )
 			TeraLib.vgui.ShowSettings( TeraLib.lang.GetPhrase( 'TeraLib.vgui' ) )
 		end,
@@ -81,7 +75,7 @@ local function buildAppearancePanel()
 		cell:DockPadding( padX, padY, padX, padY )
 
 		function cell:Paint( w, h )
-			draw.RoundedBox( 0, 0, 0, w, h, app.secondBase )
+			draw.RoundedBox( 0, 0, 0, w, h, app.surface )
 		end
 
 		TeraLib.vgui.Label( {
@@ -168,7 +162,7 @@ TeraLib.OnReady( 'vgui', '__TeraLib.InitSettingsCategories', function()
 	local aboutPanel = vgui.Create( 'DPanel' )
 
 	function aboutPanel:Paint( w, h )
-		draw.RoundedBox( 0, 0, 0, w, h, TeraLib.vgui.appearance.base )
+		draw.RoundedBox( 0, 0, 0, w, h, TeraLib.vgui.appearance.background )
 
 		-- Rewrap only when the size changes, WrapText is too heavy for every frame
 		if self.oldW ~= w or self.oldH ~= h then

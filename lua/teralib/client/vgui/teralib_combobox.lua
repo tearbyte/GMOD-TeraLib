@@ -25,7 +25,7 @@ local PANEL = {}
 function PANEL:Init()
 
 	self:SetFont( 'TeraLibResizableFont' )
-	self.bgColor = TeraLib.vgui.appearance.secondBase
+	self.bgColor = TeraLib.vgui.appearance.surface
 
 end
 

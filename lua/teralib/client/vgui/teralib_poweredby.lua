@@ -33,7 +33,7 @@ function PANEL:Init()
 	local scrH = TeraLib.util.ScrH
 
 	-- Base panel setup
-	self:SetBackgroundColor( TeraLib.vgui.appearance.secondBase )
+	self:SetBackgroundColor( TeraLib.vgui.appearance.surface )
 	self:Dock( BOTTOM )
 	self:SetSize( PANEL_WIDTH, scrH( PANEL_HEIGHT ) )
 	self:DockPadding( scrW( PANEL_PADDING ), scrH( PANEL_PADDING ), scrW( PANEL_PADDING ), scrH( PANEL_PADDING ) )
