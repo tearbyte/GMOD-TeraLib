@@ -102,40 +102,6 @@ local function applyStyleToLine( line, listView )
 
 end
 
---[[
-	Style the vertical scrollbar (VBar) using the same look as TeraLibScrollPanel.
-	@param scrollbar Panel - DVScrollBar instance
-]]--
-local function applyStyleToScrollbar( scrollbar )
-
-	local lineBkgColor = TeraLib.vgui.appearance.scrollTrack
-	local buttonColor = TeraLib.vgui.appearance.button
-	local buttonHoverColor = TeraLib.vgui.appearance.buttonHover
-	local gripColor = TeraLib.vgui.appearance.scrollGrip
-
-	function scrollbar:Paint( w, h )
-		draw.RoundedBox( 0, 0, 0, w, h, lineBkgColor )
-	end
-
-	scrollbar.btnUp:SetImage( 'icon16/bullet_arrow_up.png' )
-	scrollbar.btnDown:SetImage( 'icon16/bullet_arrow_down.png' )
-
-	function scrollbar.btnUp:Paint( w, h )
-		local color = self:IsHovered() and buttonHoverColor or buttonColor
-		draw.RoundedBox( 0, 0, 0, w, h, color )
-	end
-
-	function scrollbar.btnDown:Paint( w, h )
-		local color = self:IsHovered() and buttonHoverColor or buttonColor
-		draw.RoundedBox( 0, 0, 0, w, h, color )
-	end
-
-	function scrollbar.btnGrip:Paint( w, h )
-		draw.RoundedBox( 0, 0, 0, w, h, gripColor )
-	end
-
-end
-
 function PANEL:Init()
 
 	-- Default colors
@@ -152,7 +118,7 @@ function PANEL:Init()
 	self:SetHeaderHeight( TeraLib.util.ScrH( DEFAULT_HEADER_HEIGHT ) )
 	self:SetDataHeight( TeraLib.util.ScrH( DEFAULT_LINE_HEIGHT ) )
 
-	applyStyleToScrollbar( self.VBar )
+	TeraLib.vgui.StyleScrollbar( self.VBar )
 
 end
 

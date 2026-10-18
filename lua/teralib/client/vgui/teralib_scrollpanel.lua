@@ -18,6 +18,42 @@ local SHOWPOS_OFFSET = 20
 local PANEL = {}
 
 --[[
+	Apply the TeraLib look to a vertical scrollbar. Shared with TeraLibListView.
+	@param scrollbar Panel - DVScrollBar instance
+	@param colors table - optional { track, button, buttonHover, grip }, missing keys use the theme
+]]--
+function TeraLib.vgui.StyleScrollbar( scrollbar, colors )
+
+	local app = TeraLib.vgui.appearance
+	colors = colors or {}
+
+	local trackColor = colors.track or app.scrollTrack
+	local buttonColor = colors.button or app.button
+	local buttonHoverColor = colors.buttonHover or app.buttonHover
+	local gripColor = colors.grip or app.scrollGrip
+
+	function scrollbar:Paint( w, h )
+		draw.RoundedBox( 0, 0, 0, w, h, trackColor )
+	end
+
+	scrollbar.btnUp:SetImage( 'icon16/bullet_arrow_up.png' )
+	scrollbar.btnDown:SetImage( 'icon16/bullet_arrow_down.png' )
+
+	function scrollbar.btnUp:Paint( w, h )
+		draw.RoundedBox( 0, 0, 0, w, h, self:IsHovered() and buttonHoverColor or buttonColor )
+	end
+
+	function scrollbar.btnDown:Paint( w, h )
+		draw.RoundedBox( 0, 0, 0, w, h, self:IsHovered() and buttonHoverColor or buttonColor )
+	end
+
+	function scrollbar.btnGrip:Paint( w, h )
+		draw.RoundedBox( 0, 0, 0, w, h, gripColor )
+	end
+
+end
+
+--[[
 	Initialize scroll offset and cached canvas size used by the scrollbar painter.
 ]]--
 function PANEL:Init()
@@ -59,47 +95,25 @@ function PANEL:SetupFromData( data )
 	if data.size then self:SetSize( data.size.x, data.size.y ) end
 	if data.pos then self:SetPos( data.pos.x, data.pos.y ) end
 
-	-- Scrollbar setup
 	local scrollbar = self:GetVBar()
+	TeraLib.vgui.StyleScrollbar( scrollbar, {
+		track = data.lineBkgColor,
+		button = data.buttonColor,
+		buttonHover = data.buttonHoverColor,
+		grip = data.gripColor,
+	} )
 
-	-- Colors
-	local lineBkgColor = data.lineBkgColor or TeraLib.vgui.appearance.scrollTrack
-	local buttonColor = data.buttonColor or TeraLib.vgui.appearance.button
-	local buttonHoverColor = data.buttonHoverColor or TeraLib.vgui.appearance.buttonHover
-	local gripColor = data.gripColor or TeraLib.vgui.appearance.scrollGrip
+	if not data.showPos then return end
+
+	-- Scroll position overlay on top of the track
+	local trackColor = data.lineBkgColor or TeraLib.vgui.appearance.scrollTrack
 	local fractionColor = data.fractionColor or TeraLib.vgui.appearance.accent
-	local showPos = data.showPos or false
 	local showPosOffset = TeraLib.util.ScrH( SHOWPOS_OFFSET )
+	local scrollPanel = self
 
-	-- Save reference to panel for offset access
-	scrollbar.scrollPanel = self
-
-	-- Scrollbar background drawing
 	function scrollbar:Paint( w, h )
-		draw.RoundedBox( 0, 0, 0, w, h, lineBkgColor )
-		if not showPos then return end
-		draw.RoundedBox( 0, 0, 0, w, h * self.scrollPanel.offset + showPosOffset, fractionColor )
-	end
-
-	-- Button setup
-	scrollbar.btnUp:SetImage( 'icon16/bullet_arrow_up.png' )
-	scrollbar.btnDown:SetImage( 'icon16/bullet_arrow_down.png' )
-
-	-- Up button drawing
-	function scrollbar.btnUp:Paint( w, h )
-		local color = self:IsHovered() and buttonHoverColor or buttonColor
-		draw.RoundedBox( 0, 0, 0, w, h, color )
-	end
-
-	-- Down button drawing
-	function scrollbar.btnDown:Paint( w, h )
-		local color = self:IsHovered() and buttonHoverColor or buttonColor
-		draw.RoundedBox( 0, 0, 0, w, h, color )
-	end
-
-	-- Grip drawing
-	function scrollbar.btnGrip:Paint( w, h )
-		draw.RoundedBox( 0, 0, 0, w, h, gripColor )
+		draw.RoundedBox( 0, 0, 0, w, h, trackColor )
+		draw.RoundedBox( 0, 0, 0, w, h * scrollPanel.offset + showPosOffset, fractionColor )
 	end
 
 end
