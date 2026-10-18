@@ -58,7 +58,7 @@ concommand.Add( 'teralib_test_draw', function()
 	fr:Center()
 	fr:MakePopup()
 
-	local text = 'Этот текст должен отображать возможность TeraLib работать с текстом и автоматическим его переносом по строкам. Всё, что вы видите сейчас - это одна строка, переданная аргументом в функцию отрисовки и обработанная автоматически, никто переносы не расставлял'
+	local text = TeraLib.lang.GetPhrase( 'TeraLib.TestDrawText' )
 
 	local lines
 	local panel = vgui.Create( 'DPanel', fr )
