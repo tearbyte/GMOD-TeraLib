@@ -164,6 +164,38 @@ local function makeDoClick( sheet )
 end
 
 --[[
+	Create a list button for a sheet and attach its tab to the canvas.
+	Shared by SetSheets and AddSheets.
+	@param buttonData table - {text, tab[, icon, DoClick]}
+	@param doClick function - default click handler from makeDoClick
+]]--
+function PANEL:createSheetButton( buttonData, doClick )
+
+	local button = vgui.Create( 'TeraLibColorableButton', self.list )
+	button:SetupFromData( {
+		size = { x = self.listSize.x, y = self.buttonSize },
+		dockMargin = { scaleMargin( BUTTON_MARGIN ) },
+		text = buttonData.text or '',
+		icon = buttonData.icon,
+		dock = TOP,
+		DoClick = buttonData.DoClick or doClick,
+		fractionType = LEFTTORIGHT,
+		fractionColor = self.selectColor
+	} )
+
+	button.num = #self.list.buttons + 1
+	button.tab = buttonData.tab
+	button.tab:SetParent( self.canvas )
+	button.tab:Dock( FILL )
+	button.tab:Hide()
+
+	self.list.buttons[ button.num ] = button
+	self.list.buttons[ buttonData.text ] = button
+	self.list:AddItem( button )
+
+end
+
+--[[
 	Replace all current sheets with the provided list.
 	Creates one button per entry, hides each tab by default and optionally
 	activates the entry referenced by buttons.defaultTab.
@@ -177,32 +209,8 @@ function PANEL:SetSheets( buttons )
 	self:SetTitle( TeraLib.lang.GetPhrase( 'TeraLib.ClickToOpen' ) )
 
 	local doClick = makeDoClick( self )
-
-	-- Create buttons
 	for i = 1, #buttons do
-		local buttonData = buttons[ i ]
-
-		local button = vgui.Create( 'TeraLibColorableButton', self.list )
-		button:SetupFromData( {
-			size = { x = self.listSize.x, y = self.buttonSize },
-			dockMargin = { scaleMargin( BUTTON_MARGIN ) },
-			text = buttonData.text or '',
-			icon = buttonData.icon,
-			dock = TOP,
-			DoClick = buttonData.DoClick or function( s ) doClick( s ) end,
-			fractionType = LEFTTORIGHT,
-			fractionColor = self.selectColor
-		} )
-
-		button.num = i
-		button.tab = buttonData.tab
-		button.tab:SetParent( self.canvas )
-		button.tab:Dock( FILL )
-		button.tab:Hide()
-
-		self.list.buttons[ i ] = button
-		self.list.buttons[ buttonData.text ] = button
-		self.list:AddItem( button )
+		self:createSheetButton( buttons[ i ], doClick )
 	end
 
 	-- Activate default tab
@@ -216,37 +224,13 @@ end
 
 --[[
 	Append additional sheets without removing existing ones.
-	@param buttons table - array of {text, tab[, icon]} entries
+	@param buttons table - array of {text, tab[, icon, DoClick]} entries
 ]]--
 function PANEL:AddSheets( buttons )
 
 	local doClick = makeDoClick( self )
-
-	-- Add new buttons
 	for i = 1, #buttons do
-		local buttonData = buttons[ i ]
-
-		local button = vgui.Create( 'TeraLibColorableButton', self.list )
-		button:SetupFromData( {
-			size = { x = self.listSize.x, y = self.buttonSize },
-			dockMargin = { scaleMargin( BUTTON_MARGIN ) },
-			text = buttonData.text or '',
-			icon = buttonData.icon,
-			dock = TOP,
-			DoClick = function( s ) doClick( s ) end,
-			fractionType = LEFTTORIGHT,
-			fractionColor = self.selectColor
-		} )
-
-		button.num = #self.list.buttons + i
-		button.tab = buttonData.tab
-		button.tab:SetParent( self.canvas )
-		button.tab:Dock( FILL )
-		button.tab:Hide()
-
-		self.list.buttons[ #self.list.buttons + 1 ] = button
-		self.list.buttons[ buttonData.text ] = button
-		self.list:AddItem( button )
+		self:createSheetButton( buttons[ i ], doClick )
 	end
 
 end
