@@ -272,16 +272,21 @@ end
 ]]--
 function PANEL:SetEnabled( enable )
 
+	if self.enabled == enable then return end
 	self.enabled = enable
 
 	if enable then
-		-- Enable button - restore original click handler
-		if self.oldClick then self.DoClick = self.oldClick end
+		-- Enable button - restore original click handler and colors
+		self.DoClick = self.oldClick
+		self.color = self.oldColor
+		self.hoverColor = self.oldHoverColor
 		return
 	end
 
 	-- Disable button
 	self.oldClick = self.DoClick
+	self.oldColor = self.color
+	self.oldHoverColor = self.hoverColor
 	self.DoClick = function() end
 
 	-- Darken colors

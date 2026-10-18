@@ -246,17 +246,13 @@ TeraLib.OnReady( 'vgui', '__TeraLib.InitSettingsCategories', function()
 	function aboutPanel:Paint( w, h )
 		draw.RoundedBox( 0, 0, 0, w, h, TeraLib.vgui.appearance.base )
 
-		if self.calculatedText then
-			draw.DrawCalculatedMultilineText( self.calculatedText, DEFAULT_FONT, TeraLib.util.ScrW( ABOUT_TEXT_PADDING ), TeraLib.util.ScrH( ABOUT_TEXT_PADDING ) )
-		end
-
-		if self.oldW == w and self.oldH == h then
+		-- Rewrap only when the size changes, WrapText is too heavy for every frame
+		if self.oldW ~= w or self.oldH ~= h then
+			self.oldW, self.oldH = w, h
 			self.calculatedText = TeraLib.util.WrapText( TeraLib.lang.GetPhrase( 'TeraLib.Explanation' ), w - TeraLib.util.ScrW( ABOUT_TEXT_PADDING * 2 ), DEFAULT_FONT )
-			return
 		end
 
-		self.oldW = w
-		self.oldH = h
+		draw.DrawCalculatedMultilineText( self.calculatedText, DEFAULT_FONT, TeraLib.util.ScrW( ABOUT_TEXT_PADDING ), TeraLib.util.ScrH( ABOUT_TEXT_PADDING ) )
 	end
 
 	TeraLib.vgui.PoweredBy { parent = aboutPanel }
