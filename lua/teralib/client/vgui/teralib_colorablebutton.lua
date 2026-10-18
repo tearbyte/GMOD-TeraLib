@@ -65,6 +65,11 @@ local BUTTON_TYPES = {
 	}
 }
 
+-- Move the running stripe, shared by its filled and outlined variants
+local function advanceStripe( self )
+	self.fraction = ( self.fraction + FrameTime() * STRIPE_SPEED ) % STRIPE_PERIOD
+end
+
 -- Fraction animation types (filled)
 local BUTTON_PAINTS = {
 	-- 1: Left to right
@@ -93,7 +98,7 @@ local BUTTON_PAINTS = {
 	function( self, w, h )
 
 		draw.RoundedBox( 0, w * self.fraction - w * HALF, 0, w * STRIPE_WIDTH, h, self.fractionColor )
-		self.fraction = ( self.fraction + FrameTime() * STRIPE_SPEED ) % STRIPE_PERIOD
+		advanceStripe( self )
 
 	end
 }
@@ -140,6 +145,16 @@ local BUTTON_TRANSPARENT_PAINTS = {
 		surface.DrawLine( w - 1, h, w - 1, h * ( 1 - self.fraction ) )
 		if self.fraction == 1 then surface.DrawLine( 0, 0, w, 0 ) end
 		if self.fraction ~= 0 then surface.DrawLine( 0, h - 1, w, h - 1 ) end
+
+	end,
+	-- 5: Running stripe along the top and bottom edges
+	function( self, w, h )
+
+		local x = w * self.fraction - w * HALF
+		local x2 = x + w * STRIPE_WIDTH
+		surface.DrawLine( x, 0, x2, 0 )
+		surface.DrawLine( x, h - 1, x2, h - 1 )
+		advanceStripe( self )
 
 	end,
 }
