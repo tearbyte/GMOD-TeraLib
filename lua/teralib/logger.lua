@@ -11,7 +11,7 @@ TeraLib.logger.levels = {
 	FATAL = 5,
 }
 
-TeraLib.logger.MinLevel = TeraLib.logger.levels.INFO
+TeraLib.logger.minLevel = TeraLib.logger.levels.INFO
 
 TeraLib.logger.colors = {
 	[ TeraLib.logger.levels.DEBUG ] = Color( 150, 150, 150 ),
@@ -31,7 +31,7 @@ TeraLib.logger.prefixes = {
 
 function TeraLib.logger:Log( level, category, message, ... )
 
-	if level < self.MinLevel then return end
+	if level < self.minLevel then return end
 
 	local prefix = self.prefixes[ level ] or UNKNOWN_PREFIX
 	local color = self.colors[ level ] or color_white
@@ -69,7 +69,7 @@ end
 
 function TeraLib.logger:SetMinLevel( level )
 
-	self.MinLevel = level
+	self.minLevel = level
 	self:Info( 'Logger', 'Minimum log level set to %s', self.prefixes[ level ] )
 
 end

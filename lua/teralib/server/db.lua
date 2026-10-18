@@ -1,12 +1,12 @@
 
 TeraLib.db = {
 	registered = {},
-	types = { SQLite = 1, MySQL = 2 },
+	types = { SQLITE = 1, MYSQL = 2 },
 	-- If we need to transform...
 	dataTypes = {
 		-- SQLite
 		{
-			BeginWord = 'BEGIN;',
+			beginWord = 'BEGIN;',
 
 			INT = 'INTEGER',
 			INTEGER = 'INTEGER',
@@ -49,7 +49,7 @@ TeraLib.db = {
 		},
 		-- MySQL
 		{
-			BeginWord = 'START TRANSACTION;',
+			beginWord = 'START TRANSACTION;',
 
 			BOOL = 'TINYINT',
 			BOOLEAN = 'TINYINT',
@@ -86,7 +86,7 @@ function TeraLib.db:New( dbData )
 end
 
 function TeraLib.db:GetType()
-	return self.Type
+	return self.activeType
 end
 
 local hasMySQLoo = util.IsBinaryModuleInstalled( 'mysqloo' )
@@ -112,5 +112,5 @@ TeraLib.PrintLoad( 'Fallback to built-in SQLite driver' )
 TeraLib.db.activeDriver = include( 'teralib/server/db/sqlite.lua' )
 
 ::setType::
-TeraLib.db.Type = TeraLib.db.activeDriver.dbType
-TeraLib.PrintLoad( 'SQL driver type loaded: ' .. ( TeraLib.db:GetType() == TeraLib.db.types.SQLite and 'SQLite' or 'MySQL' ) )
+TeraLib.db.activeType = TeraLib.db.activeDriver.dbType
+TeraLib.PrintLoad( 'SQL driver type loaded: ' .. ( TeraLib.db:GetType() == TeraLib.db.types.SQLITE and 'SQLite' or 'MySQL' ) )

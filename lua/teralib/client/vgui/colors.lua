@@ -55,8 +55,8 @@ local function saveColors( colors )
 
 	local app = TeraLib.vgui.appearance
 
-	app.Anim = SHUTTER
-	app.presetData.cur = { Anim = app.Anim }
+	app.anim = SHUTTER
+	app.presetData.cur = { anim = app.anim }
 
 	for _, key in ipairs( THEME_KEYS ) do
 		app[ key ] = colors[ key ] or app[ key ]
@@ -79,7 +79,7 @@ local function reloadColors()
 		local color = presetSublime[ key ]
 		app[ key ] = Color( color.r, color.g, color.b, color.a )
 	end
-	app.Anim = SHUTTER
+	app.anim = SHUTTER
 
 	-- Load from file if it exists
 	if not file.Exists( SETTINGS_FILE, 'DATA' ) then return end

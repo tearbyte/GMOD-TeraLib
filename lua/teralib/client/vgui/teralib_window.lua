@@ -50,7 +50,7 @@ local ANIMS = {
 	-- ZEROTOFULL
 	function( self )
 
-		local frt = TeraLib.vgui.LastFrameTime / self.animTime
+		local frt = TeraLib.vgui.lastFrameTime / self.animTime
 		local ox, oy = self.opennessX, self.opennessY
 
 		if self.open then
@@ -82,7 +82,7 @@ local ANIMS = {
 	-- SHUTTER
 	function( self )
 
-		local frt = TeraLib.vgui.LastFrameTime / self.animTime
+		local frt = TeraLib.vgui.lastFrameTime / self.animTime
 		local ox, oy = self.opennessX, self.opennessY
 		local targetW, targetH = self.size[ 1 ], self.size[ 2 ]
 		local minOy = targetH > 0 and ( TeraLib.util.ScrH( MIN_FRAME_HEIGHT_PX ) / targetH ) or 0
@@ -112,7 +112,7 @@ local ANIMS = {
 		self:SetSize( targetW * ox, targetH * oy )
 		if ox == 0 and oy <= minOy then self:Hide() end
 		if self.pos then self:SetPos( self.pos.x, self.pos.y ) end
-		if self.center then self:SetPos( TeraLib.util.CenterX - targetW * HALF, TeraLib.util.CenterY - targetH * HALF ) end
+		if self.center then self:SetPos( TeraLib.util.centerX - targetW * HALF, TeraLib.util.centerY - targetH * HALF ) end
 
 	end,
 
@@ -120,7 +120,7 @@ local ANIMS = {
 	-- TVLIKE
 	function( self )
 
-		local frt = TeraLib.vgui.LastFrameTime / self.animTime
+		local frt = TeraLib.vgui.lastFrameTime / self.animTime
 		local ox, oy = self.opennessX, self.opennessY
 		local targetW, targetH = self.size[ 1 ], self.size[ 2 ]
 		local minOy = targetH > 0 and ( TeraLib.util.ScrH( MIN_FRAME_HEIGHT_PX ) / targetH ) or 0
@@ -202,7 +202,7 @@ end
 		- upperFrameHeight: number - title bar height (already scaled)
 		- isDraggable: boolean - allow dragging by the title bar
 		- noPopup: boolean - skip MakePopup()
-		- anim: number - animation index (defaults to current theme's Anim)
+		- anim: number - animation index (defaults to current theme's anim)
 		- animTime: number - duration of the open/close animation in seconds
 		- dontHide: boolean - keep the window visible right after creation
 ]]--
@@ -234,7 +234,7 @@ function PANEL:SetupFromData( data )
 		self:buildUpperFrame( data )
 	end
 
-	self.anim = ANIMS[ data.anim or TeraLib.vgui.appearance.Anim ]
+	self.anim = ANIMS[ data.anim or TeraLib.vgui.appearance.anim ]
 	self.animTime = data.animTime or DEFAULT_ANIM_TIME
 
 	if not data.dontHide then self:HideNow() end

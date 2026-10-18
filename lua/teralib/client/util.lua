@@ -13,8 +13,8 @@ hook.Add( 'OnScreenSizeChanged', 'TeraLib.util.UpdateScreenSize', function()
 
 	scaleH, scaleW = ScrH() / BASE_SCREEN_HEIGHT, ScrW() / BASE_SCREEN_WIDTH
 
-	TeraLib.util.CenterX = TeraLib.util.ScrW( BASE_CENTER_X )
-	TeraLib.util.CenterY = TeraLib.util.ScrH( BASE_CENTER_Y )
+	TeraLib.util.centerX = TeraLib.util.ScrW( BASE_CENTER_X )
+	TeraLib.util.centerY = TeraLib.util.ScrH( BASE_CENTER_Y )
 
 	-- Has to be called after sizes re-init
 	hook.Run( 'TeraLib.vgui.Reload' )
@@ -29,8 +29,8 @@ function TeraLib.util.ScrW( width )
 	return width * scaleW
 end
 
-TeraLib.util.CenterX = TeraLib.util.ScrW( BASE_CENTER_X )
-TeraLib.util.CenterY = TeraLib.util.ScrH( BASE_CENTER_Y )
+TeraLib.util.centerX = TeraLib.util.ScrW( BASE_CENTER_X )
+TeraLib.util.centerY = TeraLib.util.ScrH( BASE_CENTER_Y )
 
 local wordsCache = {}
 

@@ -1,7 +1,7 @@
 
 local DRIVER = include( 'teralib/server/db/base.lua' )
 
-DRIVER.dbType = TeraLib.db.types.SQLite
+DRIVER.dbType = TeraLib.db.types.SQLITE
 
 function DRIVER:New( config )
 

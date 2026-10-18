@@ -20,7 +20,7 @@ end
 
 function DRIVER:MakeTable( tableName, fields, checkExists )
 
-	local isMySQL = self.dbType == TeraLib.db.types.MySQL
+	local isMySQL = self.dbType == TeraLib.db.types.MYSQL
 	local values = {}
 	for ind, data in ipairs( fields ) do
 		local dataType = TeraLib.db.dataTypes[ self.dbType ][ data.type ] or data.type
@@ -75,7 +75,7 @@ end
 
 function DRIVER:QueryMany( query, args, callback )
 
-	local queries = { TeraLib.db.dataTypes[ self.dbType ].BeginWord }
+	local queries = { TeraLib.db.dataTypes[ self.dbType ].beginWord }
 	for _, row in ipairs( args ) do
 		table.insert( queries, self:BuildQuery( query, row ) .. ';' )
 	end

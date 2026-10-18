@@ -7,7 +7,7 @@ local mysqlDriver = mysqloo
 
 local DRIVER = include( 'teralib/server/db/base.lua' )
 
-DRIVER.dbType = TeraLib.db.types.MySQL
+DRIVER.dbType = TeraLib.db.types.MYSQL
 
 DRIVER.retryReasons = {
 	[ 'MySQL server has gone away' ] = 0.1,
