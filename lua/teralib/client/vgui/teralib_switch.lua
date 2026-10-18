@@ -87,12 +87,14 @@ function PANEL:Init()
 	-- Default colors
 	self.activeColorTarget = TeraLib.vgui.appearance.switchOn
 	self.inactiveColorTarget = TeraLib.vgui.appearance.switchOff
-	self.activeColor = self.inactiveColorTarget
+	self.activeColor = Color( 0, 0, 0 ) -- Own object, mutated in place by updateActiveColor
 	self.buttonColor = TeraLib.vgui.appearance.button
 	self.bgColor = TeraLib.vgui.appearance.surface
 
 	-- Switch type
 	self.switchType = DEFAULT_SWITCH_TYPE
+
+	self:updateActiveColor()
 
 end
 
@@ -139,13 +141,8 @@ function PANEL:SetupFromData( data )
 	-- Initial state
 	self.active = data.active or false
 
-	if self.active then
-		self.butPos = POS_ACTIVE
-		self.activeColor = self.activeColorTarget
-	else
-		self.butPos = POS_INACTIVE
-		self.activeColor = self.inactiveColorTarget
-	end
+	self.butPos = self.active and POS_ACTIVE or POS_INACTIVE
+	self:updateActiveColor()
 
 	-- Callback
 	self.OnToggle = data.OnToggle
@@ -178,6 +175,8 @@ function PANEL:Think()
 
 	if self:IsHovered() then self:SetCursor( 'hand' ) end
 
+	local oldPos = self.butPos
+
 	-- Knob position animation
 	if self.active and self.butPos < POS_ACTIVE then
 		self.butPos = self.butPos + POS_STEP
@@ -188,17 +187,27 @@ function PANEL:Think()
 	-- Clamp butPos
 	self.butPos = math.Clamp( self.butPos, POS_INACTIVE, POS_ACTIVE )
 
-	-- Color interpolation (butPosNormalized: 0..1)
+	-- Color only changes while the knob moves
+	if self.butPos == oldPos then return end
+	self:updateActiveColor()
+
+end
+
+--[[
+	Interpolate activeColor between inactiveColorTarget and activeColorTarget by the knob position.
+	Writes into the existing Color instead of creating a new one every frame.
+]]--
+function PANEL:updateActiveColor()
+
 	local butPosNormalized = self.butPos * POS_NORMALIZE
+	local invNormalized = 1 - butPosNormalized
 	local activeTarget = self.activeColorTarget
 	local inactiveTarget = self.inactiveColorTarget
-	local invNormalized = 1 - butPosNormalized
+	local color = self.activeColor
 
-	self.activeColor = Color(
-		activeTarget.r * butPosNormalized + inactiveTarget.r * invNormalized,
-		activeTarget.g * butPosNormalized + inactiveTarget.g * invNormalized,
-		activeTarget.b * butPosNormalized + inactiveTarget.b * invNormalized
-	)
+	color.r = activeTarget.r * butPosNormalized + inactiveTarget.r * invNormalized
+	color.g = activeTarget.g * butPosNormalized + inactiveTarget.g * invNormalized
+	color.b = activeTarget.b * butPosNormalized + inactiveTarget.b * invNormalized
 
 end
 

@@ -21,8 +21,7 @@ end
 function DRIVER:MakeTable( tableName, fields, checkExists )
 
 	local isMySQL = self.dbType == TeraLib.db.types.MySQL
-	local values = ''
-	local len = #fields
+	local values = {}
 	for ind, data in ipairs( fields ) do
 		local dataType = TeraLib.db.dataTypes[ self.dbType ][ data.type ] or data.type
 		local default = data.default
@@ -35,10 +34,10 @@ function DRIVER:MakeTable( tableName, fields, checkExists )
 		if data.primarykey then value = value .. 'PRIMARY KEY ' end
 		if default then value = value .. 'DEFAULT ' .. data.default .. ' ' end
 
-		values = values .. value .. ( len > ind and ',' or '' )
+		values[ ind ] = value
 	end
 
-	self:KAQuery( 'CREATE TABLE ' .. ( checkExists and 'IF NOT EXISTS ' or ' ' ) .. tableName .. '(' .. values .. ');' )
+	self:KAQuery( 'CREATE TABLE ' .. ( checkExists and 'IF NOT EXISTS ' or ' ' ) .. tableName .. '(' .. table.concat( values, ',' ) .. ');' )
 
 end
 
