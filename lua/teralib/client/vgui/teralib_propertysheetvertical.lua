@@ -47,7 +47,6 @@ function PANEL:Init()
 	self:Dock( FILL )
 	self:SetBackgroundColor( TeraLib.vgui.appearance.background )
 
-	-- Settings storage variables
 	self.listSize = { x = TeraLib.util.ScrW( DEFAULT_LIST_WIDTH ), y = 0 }
 	self.buttonSize = TeraLib.util.ScrH( DEFAULT_BUTTON_HEIGHT )
 	self.selectColor = TeraLib.vgui.appearance.active
@@ -76,31 +75,25 @@ function PANEL:SetupFromData( data )
 		data.size.x, data.size.y = data.parent:GetSize()
 	end
 
-	-- List position (LEFT or RIGHT)
 	data.listPos = data.listPos or LEFT
 
 	if data.color then self:SetBackgroundColor( data.color ) end
 
-	-- List size
 	self.listSize = {
 		x = data.list or ( data.percent and ( data.size.x * data.percent ) ) or TeraLib.util.ScrW( DEFAULT_LIST_WIDTH ),
 		y = data.size.y
 	}
 
-	-- Button size
 	self.buttonSize = data.buttonSize or TeraLib.util.ScrH( DEFAULT_BUTTON_HEIGHT )
 
-	-- Selection color
 	self.selectColor = data.selectColor or TeraLib.vgui.appearance.active
 
-	-- Create list panel
 	self.listPanel = vgui.Create( 'DPanel', self )
 	self.listPanel:SetBackgroundColor( data.listColor or TeraLib.vgui.appearance.surface )
 	self.listPanel:Dock( data.listPos )
 	self.listPanel:DockMargin( scaleMargin( LIST_MARGIN ) )
 	self.listPanel:SetSize( self.listSize.x, self.listSize.y )
 
-	-- Create scrollable list
 	self.list = vgui.Create( 'TeraLibScrollPanel', self.listPanel )
 	self.list:SetupFromData( { dock = FILL } )
 	self.list.buttons = {}
@@ -111,7 +104,6 @@ function PANEL:SetupFromData( data )
 	self.canvas:Dock( FILL )
 	self.canvas:DockMargin( scaleMargin( CANVAS_MARGIN ) )
 
-	-- Canvas title
 	self.canvas.title = vgui.Create( 'TeraLibLabel', self.canvas )
 	self.canvas.title:SetupFromData( {
 		dock = TOP,
@@ -123,7 +115,6 @@ function PANEL:SetupFromData( data )
 	-- Reference to main panel for callbacks
 	local mainPanel = self
 
-	-- Active tab changed callback
 	function self.canvas:OnActiveTabChanged( title, tab )
 		if self.activeTab then self.activeTab:Hide() end
 		mainPanel:SetTitle( title or '' )
@@ -213,7 +204,6 @@ function PANEL:SetSheets( buttons )
 		self:createSheetButton( buttons[ i ], doClick )
 	end
 
-	-- Activate default tab
 	if not ( buttons.defaultTab and self.list.buttons[ buttons.defaultTab ] ) then return end
 
 	local defaultBtn = self.list.buttons[ buttons.defaultTab ]

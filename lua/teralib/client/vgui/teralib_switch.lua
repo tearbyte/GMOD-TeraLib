@@ -77,21 +77,17 @@ local SWITCH_PAINTS = {
 ]]--
 function PANEL:Init()
 
-	-- Call parent Init
 	self.BaseClass.Init( self )
 
-	-- Switch state variables
 	self.active = false
 	self.butPos = POS_INACTIVE
 
-	-- Default colors
 	self.activeColorTarget = TeraLib.vgui.appearance.switchOn
 	self.inactiveColorTarget = TeraLib.vgui.appearance.switchOff
 	self.activeColor = Color( 0, 0, 0 ) -- Own object, mutated in place by updateActiveColor
 	self.buttonColor = TeraLib.vgui.appearance.button
 	self.bgColor = TeraLib.vgui.appearance.surface
 
-	-- Switch type
 	self.switchType = DEFAULT_SWITCH_TYPE
 
 	self:updateActiveColor()
@@ -113,7 +109,6 @@ end
 ]]--
 function PANEL:SetupFromData( data )
 
-	-- Switch type
 	data.type = data.type or DEFAULT_SWITCH_TYPE
 	self.switchType = data.type
 
@@ -126,7 +121,6 @@ function PANEL:SetupFromData( data )
 		data.size = { x = data.height, y = data.height }
 	end
 
-	-- Colors
 	if data.noBgColor then
 		self.activeColorTarget = data.activeColor or TeraLib.vgui.appearance.buttonHover
 		self.inactiveColorTarget = data.inactiveColor or TeraLib.vgui.appearance.surface
@@ -138,13 +132,11 @@ function PANEL:SetupFromData( data )
 	if data.buttonColor then self.buttonColor = data.buttonColor end
 	if data.color then self.bgColor = data.color end
 
-	-- Initial state
 	self.active = data.active or false
 
 	self.butPos = self.active and POS_ACTIVE or POS_INACTIVE
 	self:updateActiveColor()
 
-	-- Callback
 	self.OnToggle = data.OnToggle
 
 	-- Call parent SetupFromData for base parameters
@@ -177,14 +169,12 @@ function PANEL:Think()
 
 	local oldPos = self.butPos
 
-	-- Knob position animation
 	if self.active and self.butPos < POS_ACTIVE then
 		self.butPos = self.butPos + POS_STEP
 	elseif not self.active and self.butPos > POS_INACTIVE then
 		self.butPos = self.butPos - POS_STEP
 	end
 
-	-- Clamp butPos
 	self.butPos = math.Clamp( self.butPos, POS_INACTIVE, POS_ACTIVE )
 
 	-- Color only changes while the knob moves

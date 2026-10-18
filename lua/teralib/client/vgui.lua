@@ -8,7 +8,6 @@ TeraLib.vgui.Second = 0
 TeraLib.vgui.SineWave = 0
 TeraLib.vgui.PulseWave = 0
 
--- Register in Desktop Windows
 list.Set( 'DesktopWindows', 'teralib', {
 	title = 'TeraLib',
 	icon = 'materials/teralib/logo.png',
@@ -18,13 +17,10 @@ list.Set( 'DesktopWindows', 'teralib', {
 	init = TeraLib.vgui.ShowSettings
 } )
 
--- GUI load/reload function
 local function loadGUI()
 
-	-- Reload colors
 	TeraLib.vgui.ReloadColors()
 
-	-- Remove old windows
 	for i = 1, #TeraLib.vgui.windows do
 		local wind = TeraLib.vgui.windows[ i ]
 		if ispanel( wind ) then wind:Remove() end
@@ -50,11 +46,9 @@ local function unifiedThink()
 
 end
 
--- Console commands
 concommand.Add( 'teralib_settings', TeraLib.vgui.ShowSettings )
 concommand.Add( 'teralib_reload_gui', loadGUI )
 
--- Hooks
 hook.Add( 'Think', 'TeraLib.vgui.UnifiedThink', unifiedThink )
 hook.Add( 'InitPostEntity', 'TeraLib.vgui.ReloadGUI', loadGUI )
 hook.Add( 'TeraLib.vgui.Reload', 'TeraLib.vgui.ReloadGUI', loadGUI )

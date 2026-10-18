@@ -160,7 +160,6 @@ local ANIMS = {
 ]]--
 function PANEL:Init()
 
-	-- Animation variables
 	self.open = false
 	self.size = { 0, 0 }
 	self.pos = nil
@@ -169,17 +168,14 @@ function PANEL:Init()
 	self.opennessX = 0
 	self.opennessY = 0
 
-	-- Dragging variables
 	self.isDragging = false
 	self.offsetX = 0
 	self.offsetY = 0
 
-	-- Build window structure
 	self.drawWindow = vgui.Create( 'DPanel', self )
 	self.drawWindow:Dock( FILL )
 	self.drawWindow:SetBackgroundColor( TeraLib.vgui.appearance.background )
 
-	-- Workspace (working area)
 	self.workspace = vgui.Create( 'DPanel', self )
 	self.workspace:SetBackgroundColor( color_transparent )
 	self.workspace:Dock( FILL )
@@ -212,7 +208,6 @@ end
 ]]--
 function PANEL:SetupFromData( data )
 
-	-- Size
 	if data.size then
 		self:SetSize( data.size.x, data.size.y )
 		self.size = { data.size.x, data.size.y }
@@ -221,7 +216,6 @@ function PANEL:SetupFromData( data )
 		self.opennessY = 1
 	end
 
-	-- Position and centering
 	if data.pos then
 		self:SetPos( data.pos.x, data.pos.y )
 		self.pos = data.pos
@@ -232,25 +226,19 @@ function PANEL:SetupFromData( data )
 		self.center = true
 	end
 
-	-- Background color
 	if data.color then self:SetBackgroundColor( data.color ) end
 
-	-- MakePopup
 	if not data.noPopup then self:MakePopup() end
 
-	-- Upper frame
 	if not data.noUpperFrame then
 		self:buildUpperFrame( data )
 	end
 
-	-- Animation and timings
 	self.anim = ANIMS[ data.anim or TeraLib.vgui.appearance.Anim ]
 	self.animTime = data.animTime or DEFAULT_ANIM_TIME
 
-	-- Hide by default
 	if not data.dontHide then self:HideNow() end
 
-	-- Register in windows list
 	table.insert( TeraLib.vgui.windows, self )
 
 end
@@ -273,7 +261,6 @@ function PANEL:buildUpperFrame( data )
 	local margX = upfX * MARGIN_X_RATIO > marginXMin and upfX * MARGIN_X_RATIO or marginXMin
 	local margY = upfY * MARGIN_Y_RATIO - TeraLib.util.ScrH( MARGIN_Y_OFFSET )
 
-	-- Title
 	self.title = vgui.Create( 'TeraLibLabel', self.upperFrame )
 	self.title:SetupFromData( {
 		dock = LEFT,
@@ -284,7 +271,6 @@ function PANEL:buildUpperFrame( data )
 		alignment = TITLE_ALIGNMENT_LEFT
 	} )
 
-	-- Close button
 	self.closeButton = vgui.Create( 'TeraLibColorableButton', self.upperFrame )
 	self.closeButton:SetupFromData( {
 		text = 'X',
@@ -294,7 +280,6 @@ function PANEL:buildUpperFrame( data )
 		DoClick = function() self.workspace:Hide() end
 	} )
 
-	-- Dragging
 	if not data.isDraggable then return end
 
 	self.upperFrame.OnMousePressed = function( s, keyCode )
@@ -385,7 +370,6 @@ end
 ]]--
 function PANEL:Think()
 
-	-- Animation
 	if self.anim then
 		self:anim()
 	elseif self.open then
@@ -394,7 +378,6 @@ function PANEL:Think()
 		self:Hide()
 	end
 
-	-- Dragging
 	if not self.isDragging then return end
 	local x, y = gui.MousePos()
 	self:SetPos( x - self.offsetX, y - self.offsetY )

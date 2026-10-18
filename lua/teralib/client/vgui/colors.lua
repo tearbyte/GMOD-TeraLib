@@ -17,7 +17,6 @@ local THEME_KEYS = {
 	'switchOff',
 }
 
--- Initialize global variables
 TeraLib.vgui = TeraLib.vgui or {}
 TeraLib.vgui.appearance = TeraLib.vgui.appearance or {}
 TeraLib.vgui.appearance.presetData = TeraLib.vgui.appearance.presetData or { presets = {} }
@@ -26,7 +25,6 @@ TeraLib.vgui.windows = TeraLib.vgui.windows or {}
 TeraLib.vgui.notifications = {}
 TeraLib.vgui.DEFAULT_FONT = 'TeraLibResizableFont'
 
--- Create font
 surface.CreateFont( TeraLib.vgui.DEFAULT_FONT, {
 	font = 'Roboto-Bold',
 	size = TeraLib.util.ScrH( FONT_SIZE_BASE ),
@@ -98,6 +96,5 @@ end
 
 table.insert( TeraLib.vgui.appearance.basicPresetData, presetSublime )
 
--- Export functions
 TeraLib.vgui.SaveColors = saveColors
 TeraLib.vgui.ReloadColors = reloadColors

@@ -151,18 +151,15 @@ local BUTTON_TRANSPARENT_PAINTS = {
 ]]--
 function PANEL:Init()
 
-	-- Base setup
 	self:SetMouseInputEnabled( true )
 	self:SetContentAlignment( ALIGN_CENTER )
 	self:SetFont( TeraLib.vgui.DEFAULT_FONT )
 	self:SetText( '' )
 
-	-- State variables
 	self.fraction = 0
 	self.enabled = true
 	self.select = false
 
-	-- Default colors
 	self.color = TeraLib.vgui.appearance.button
 	self.hoverColor = TeraLib.vgui.appearance.buttonHover
 	self.fractionColor = TeraLib.vgui.appearance.accent
@@ -174,7 +171,6 @@ function PANEL:Init()
 	self.selectionPaint = nil
 	self.fractionPaint = nil
 
-	-- Animation settings
 	self.fractionOnHover = false
 	self.fractionType = nil
 	self.noBgColor = false
@@ -205,23 +201,19 @@ end
 ]]--
 function PANEL:SetupFromData( data )
 
-	-- Default alignment
 	data.alignment = data.alignment or ALIGN_CENTER
 
 	TeraLib.vgui.ApplyBaseData( self, data )
 
-	-- Base parameters from Label
 	if data.text then self:SetText( data.text ) end
 	if data.font then self:SetFont( data.font ) end
 	self:SetContentAlignment( data.alignment )
 
-	-- Colors
 	if data.buttonColor then self.color = data.buttonColor end
 	if data.hoverColor then self.hoverColor = data.hoverColor end
 	if data.fractionColor then self.fractionColor = data.fractionColor end
 	if data.selectColor then self.selectionColor = data.selectColor end
 
-	-- DoClick with sound
 	if data.DoClick then
 		self.DoClick = function( s )
 			s:playClickSound()
@@ -229,10 +221,8 @@ function PANEL:SetupFromData( data )
 		end
 	end
 
-	-- enabled/disabled state
 	if data.disable then self:SetEnabled( not data.disable ) end
 
-	-- Drawing type configuration
 	self.noBgColor = data.noBgColor or false
 	self.fractionType = data.fractionType
 	self.fractionOnHover = data.fractionOnHover or false
@@ -242,7 +232,6 @@ function PANEL:SetupFromData( data )
 		self.fractionType = DEFAULT_FRACTION_TYPE
 	end
 
-	-- Choose drawing type
 	local buttonType = BUTTON_TYPES[ self.noBgColor and TYPE_OUTLINED or TYPE_FILLED ]
 	self.hoverPaint = buttonType.hover
 	self.basicPaint = buttonType.paint
@@ -254,7 +243,6 @@ function PANEL:SetupFromData( data )
 		self.fractionPaint = paints[ self.fractionType ]
 	end
 
-	-- Custom Think function
 	if data.think then self.customThink = data.think end
 
 end
@@ -284,13 +272,11 @@ function PANEL:SetEnabled( enable )
 		return
 	end
 
-	-- Disable button
 	self.oldClick = self.DoClick
 	self.oldColor = self.color
 	self.oldHoverColor = self.hoverColor
 	self.DoClick = function() end
 
-	-- Darken colors
 	local baseColor = self.color
 	self.color = Color(
 		math.max( 0, baseColor.r - DARKEN_AMOUNT ),
@@ -330,12 +316,10 @@ function PANEL:Think()
 
 	local hover = self:IsHovered()
 
-	-- Cursor
 	if hover then self:SetCursor( self.enabled and 'hand' or 'no' ) end
 
 	self:updateFraction( hover )
 
-	-- Custom Think logic
 	if self.customThink then self:customThink() end
 
 end
@@ -350,7 +334,6 @@ function PANEL:Paint( w, h )
 
 	local hover = self:IsHovered()
 
-	-- Base or hover drawing
 	if hover then
 		surface.SetDrawColor( self.hoverColor )
 		self:hoverPaint( w, h )
@@ -359,18 +342,15 @@ function PANEL:Paint( w, h )
 		self:basicPaint( w, h )
 	end
 
-	-- Selection state drawing
 	if self.select then
 		surface.SetDrawColor( self.selectionColor )
 		self:selectionPaint( w, h )
 	end
 
-	-- Fraction animation drawing
 	if not ( self.fractionType and self.fractionPaint ) then return end
 	surface.SetDrawColor( self.fractionColor )
 	self:fractionPaint( w, h )
 
 end
 
--- Component registration
 vgui.Register( 'TeraLibColorableButton', PANEL, 'DLabel' )

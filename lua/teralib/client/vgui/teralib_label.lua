@@ -29,7 +29,6 @@ local PANEL = {}
 ]]--
 function PANEL:Init()
 
-	-- Set default font
 	self:SetFont( TeraLib.vgui.DEFAULT_FONT )
 	self:SetText( '' )
 
@@ -56,7 +55,4 @@ function PANEL:SetupFromData( data )
 
 end
 
--- Register component in VGUI system
--- Name: 'TeraLibLabel'
--- Base class: 'DLabel'
 vgui.Register( 'TeraLibLabel', PANEL, 'DLabel' )

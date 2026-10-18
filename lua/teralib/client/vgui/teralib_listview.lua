@@ -87,7 +87,6 @@ end
 
 function PANEL:Init()
 
-	-- Default colors
 	self.bgColor = TeraLib.vgui.appearance.surface
 	self.headerColor = TeraLib.vgui.appearance.surfaceAlt
 	self.headerHoverColor = TeraLib.vgui.appearance.buttonHover

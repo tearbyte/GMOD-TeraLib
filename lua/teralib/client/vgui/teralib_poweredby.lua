@@ -32,14 +32,12 @@ function PANEL:Init()
 	local scrW = TeraLib.util.ScrW
 	local scrH = TeraLib.util.ScrH
 
-	-- Base panel setup
 	self:SetBackgroundColor( TeraLib.vgui.appearance.surface )
 	self:Dock( BOTTOM )
 	self:SetSize( PANEL_WIDTH, scrH( PANEL_HEIGHT ) )
 	self:DockPadding( scrW( PANEL_PADDING ), scrH( PANEL_PADDING ), scrW( PANEL_PADDING ), scrH( PANEL_PADDING ) )
 	self:DockMargin( scrW( PANEL_MARGIN ), scrH( PANEL_MARGIN ), scrW( PANEL_MARGIN ), scrH( PANEL_MARGIN ) )
 
-	-- Create child elements
 	self.image = vgui.Create( 'TeraLibImage', self )
 	self.image:SetupFromData( {
 		dock = LEFT,
