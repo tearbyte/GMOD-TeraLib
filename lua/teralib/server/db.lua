@@ -100,14 +100,6 @@ if hasMySQLoo then
 
 end
 
---[[local hasTMySQL = util.IsBinaryModuleInstalled( 'tmysql' ) -- I... Why did I even put it here? I don't use tmysql
-TeraLib.PrintLoad( 'TMySQL is ' .. ( hasMySQLoo and '' or 'NOT') .. ' installed' )
-if hasTMySQL then
-	TeraLib.PrintLoad( 'Connecting TMySQL driver...' )
-	TeraLib.PrintLoad( 'Loading TMySQL...' )
-	goto setType
-end]]
-
 TeraLib.PrintLoad( 'Fallback to built-in SQLite driver' )
 TeraLib.db.activeDriver = include( 'teralib/server/db/sqlite.lua' )
 
