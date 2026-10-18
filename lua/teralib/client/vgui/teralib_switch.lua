@@ -166,7 +166,7 @@ function PANEL:DoClick()
 
 	self.active = not self.active
 	if self.OnToggle then self:OnToggle( self.active ) end
-	surface.PlaySound( 'Weapon_AR2.Empty' )
+	self:playClickSound()
 
 end
 

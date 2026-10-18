@@ -5,6 +5,7 @@ local BASE_SCREEN_HEIGHT = 1080
 local BASE_SCREEN_WIDTH = 1920
 local BASE_CENTER_X = BASE_SCREEN_WIDTH * 0.5
 local BASE_CENTER_Y = BASE_SCREEN_HEIGHT * 0.5
+local MAX_COLOR_COMPONENT = 255
 
 local scaleH, scaleW = ScrH() / BASE_SCREEN_HEIGHT, ScrW() / BASE_SCREEN_WIDTH
 
@@ -100,6 +101,15 @@ function TeraLib.util.ClearWrapCache( font )
 
 	wordsCache[ font ] = nil
 
+end
+
+--[[
+	Return the inverted (negative) color, alpha is not kept.
+	@param color Color
+	@return Color
+]]--
+function TeraLib.util.InvertColor( color )
+	return Color( MAX_COLOR_COMPONENT - color.r, MAX_COLOR_COMPONENT - color.g, MAX_COLOR_COMPONENT - color.b )
 end
 
 TeraLib.SetReady( 'util' )

@@ -15,8 +15,6 @@
 		} )
 ]]--
 
-local MAX_COLOR_COMPONENT = 255
-
 local PANEL = {}
 
 --[[
@@ -24,7 +22,7 @@ local PANEL = {}
 ]]--
 function PANEL:Init()
 
-	self:SetFont( 'TeraLibResizableFont' )
+	self:SetFont( TeraLib.vgui.DEFAULT_FONT )
 	self.bgColor = TeraLib.vgui.appearance.surface
 
 end
@@ -52,11 +50,7 @@ function PANEL:SetupFromData( data )
 		self.bgColor = data.color
 	end
 
-	self:SetColor( Color(
-		MAX_COLOR_COMPONENT - self.bgColor.r,
-		MAX_COLOR_COMPONENT - self.bgColor.g,
-		MAX_COLOR_COMPONENT - self.bgColor.b
-	) )
+	self:SetColor( TeraLib.util.InvertColor( self.bgColor ) )
 
 	-- Dock margins (must be set before Dock)
 	if data.dockMargin then

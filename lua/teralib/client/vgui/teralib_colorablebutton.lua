@@ -33,6 +33,7 @@ local DARKEN_AMOUNT = 20
 local TYPE_FILLED = 1
 local TYPE_OUTLINED = 2
 local DEFAULT_FRACTION_TYPE = 1
+local CLICK_SOUND = 'Weapon_AR2.Empty'
 
 local PANEL = {}
 
@@ -153,7 +154,7 @@ function PANEL:Init()
 	-- Base setup
 	self:SetMouseInputEnabled( true )
 	self:SetContentAlignment( ALIGN_CENTER )
-	self:SetFont( 'TeraLibResizableFont' )
+	self:SetFont( TeraLib.vgui.DEFAULT_FONT )
 	self:SetText( '' )
 
 	-- State variables
@@ -228,7 +229,7 @@ function PANEL:SetupFromData( data )
 	-- DoClick with sound
 	if data.DoClick then
 		self.DoClick = function( s )
-			surface.PlaySound( 'Weapon_AR2.Empty' )
+			s:playClickSound()
 			data.DoClick( s )
 		end
 	end
@@ -261,6 +262,13 @@ function PANEL:SetupFromData( data )
 	-- Custom Think function
 	if data.think then self.customThink = data.think end
 
+end
+
+--[[
+	Play the button click sound. Also used by TeraLibSwitch.
+]]--
+function PANEL:playClickSound()
+	surface.PlaySound( CLICK_SOUND )
 end
 
 --[[

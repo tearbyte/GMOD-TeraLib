@@ -8,7 +8,6 @@ local COLOR_BUTTON_HEIGHT = 24
 local SETTINGS_WIDTH = 1300
 local SETTINGS_HEIGHT = 800
 local ABOUT_TEXT_PADDING = 10
-local DEFAULT_FONT = 'TeraLibResizableFont'
 
 local COLOR_FIELDS = {
 	{ key = 'background', phrase = 'TeraLib.Color.Background' },
@@ -167,10 +166,10 @@ TeraLib.OnReady( 'vgui', 'TeraLib.vgui.InitSettingsCategories', function()
 		-- Rewrap only when the size changes, WrapText is too heavy for every frame
 		if self.oldW ~= w or self.oldH ~= h then
 			self.oldW, self.oldH = w, h
-			self.calculatedText = TeraLib.util.WrapText( TeraLib.lang.GetPhrase( 'TeraLib.Explanation' ), w - TeraLib.util.ScrW( ABOUT_TEXT_PADDING * 2 ), DEFAULT_FONT )
+			self.calculatedText = TeraLib.util.WrapText( TeraLib.lang.GetPhrase( 'TeraLib.Explanation' ), w - TeraLib.util.ScrW( ABOUT_TEXT_PADDING * 2 ), TeraLib.vgui.DEFAULT_FONT )
 		end
 
-		draw.DrawCalculatedMultilineText( self.calculatedText, DEFAULT_FONT, TeraLib.util.ScrW( ABOUT_TEXT_PADDING ), TeraLib.util.ScrH( ABOUT_TEXT_PADDING ) )
+		draw.DrawCalculatedMultilineText( self.calculatedText, TeraLib.vgui.DEFAULT_FONT, TeraLib.util.ScrW( ABOUT_TEXT_PADDING ), TeraLib.util.ScrH( ABOUT_TEXT_PADDING ) )
 	end
 
 	TeraLib.vgui.PoweredBy { parent = aboutPanel }

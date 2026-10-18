@@ -19,7 +19,7 @@ local PANEL_PADDING = 3
 local PANEL_MARGIN = 5
 local LOGO_SIZE = 64
 local CHILD_MARGIN = 3
-local WORKSHOP_URL = 'https://steamcommunity.com/sharedfiles/filedetails/?id=3013984464'
+local WORKSHOP_URL = 'https://steamcommunity.com/sharedfiles/filedetails/?id=' .. TeraLib.WORKSHOP_ID
 
 local PANEL = {}
 

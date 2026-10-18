@@ -24,9 +24,10 @@ TeraLib.vgui.appearance.presetData = TeraLib.vgui.appearance.presetData or { pre
 TeraLib.vgui.appearance.basicPresetData = {}
 TeraLib.vgui.windows = TeraLib.vgui.windows or {}
 TeraLib.vgui.notifications = {}
+TeraLib.vgui.DEFAULT_FONT = 'TeraLibResizableFont'
 
 -- Create font
-surface.CreateFont( 'TeraLibResizableFont', {
+surface.CreateFont( TeraLib.vgui.DEFAULT_FONT, {
 	font = 'Roboto-Bold',
 	size = TeraLib.util.ScrH( FONT_SIZE_BASE ),
 	weight = FONT_WEIGHT

@@ -1,5 +1,4 @@
 
-local DEFAULT_FONT = 'TeraLibResizableFont'
 local LINE_GAP_MULTIPLIER = 1.2
 local MAX_ALPHA = 255
 local ALIGN_CENTER_MULTIPLIER = 0.5
@@ -11,7 +10,7 @@ local TEST_TEXT_PADDING = 5
 
 function draw.DrawCalculatedMultilineText( lines, font, x, y, color, gap, xAlign )
 
-	font = font or DEFAULT_FONT
+	font = font or TeraLib.vgui.DEFAULT_FONT
 	gap = gap or draw.GetFontHeight( font ) * LINE_GAP_MULTIPLIER
 	color = color or color_white
 
@@ -41,7 +40,7 @@ end
 
 function draw.DrawMultilineText( text, font, x, y, maxWidth, color, gap, xAlign )
 
-	font = font or DEFAULT_FONT
+	font = font or TeraLib.vgui.DEFAULT_FONT
 	draw.DrawCalculatedMultilineText(
 		TeraLib.util.WrapText( text, maxWidth, font ),
 		font, x, y, color, gap, xAlign
@@ -63,7 +62,7 @@ concommand.Add( 'teralib_test_draw', function()
 	panel:Dock( FILL )
 
 	function panel:Paint( w, h )
-		lines = lines or TeraLib.util.WrapText( text, w - TEST_TEXT_PADDING * 2, DEFAULT_FONT )
+		lines = lines or TeraLib.util.WrapText( text, w - TEST_TEXT_PADDING * 2, TeraLib.vgui.DEFAULT_FONT )
 		draw.DrawCalculatedMultilineText( lines, nil, TEST_TEXT_PADDING, TEST_TEXT_PADDING, color_white )
 	end
 

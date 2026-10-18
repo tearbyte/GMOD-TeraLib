@@ -23,26 +23,9 @@
 
 local DEFAULT_HEADER_HEIGHT = 22
 local DEFAULT_LINE_HEIGHT = 20
-local DEFAULT_FONT = 'TeraLibResizableFont'
-local MAX_COLOR_COMPONENT = 255
 local TEXT_INSET_X = 6
 
 local PANEL = {}
-
---[[
-	Compute an inverted color from a base color (used for cell text).
-	@param bg Color - background color
-	@return Color
-]]--
-local function computeInvertedColor( bg )
-
-	return Color(
-		MAX_COLOR_COMPONENT - bg.r,
-		MAX_COLOR_COMPONENT - bg.g,
-		MAX_COLOR_COMPONENT - bg.b
-	)
-
-end
 
 --[[
 	Apply styling and custom Paint to a header column.
@@ -112,8 +95,8 @@ function PANEL:Init()
 	self.altLineColor = TeraLib.vgui.appearance.surfaceAlt
 	self.hoverColor = TeraLib.vgui.appearance.buttonHover
 	self.selectionColor = TeraLib.vgui.appearance.active
-	self.lineFont = DEFAULT_FONT
-	self.invertedTextColor = computeInvertedColor( self.bgColor )
+	self.lineFont = TeraLib.vgui.DEFAULT_FONT
+	self.invertedTextColor = TeraLib.util.InvertColor( self.bgColor )
 
 	self:SetHeaderHeight( TeraLib.util.ScrH( DEFAULT_HEADER_HEIGHT ) )
 	self:SetDataHeight( TeraLib.util.ScrH( DEFAULT_LINE_HEIGHT ) )
@@ -166,7 +149,7 @@ function PANEL:SetupFromData( data )
 
 	if data.color then
 		self.bgColor = data.color
-		self.invertedTextColor = computeInvertedColor( self.bgColor )
+		self.invertedTextColor = TeraLib.util.InvertColor( self.bgColor )
 	end
 
 	if data.headerColor then self.headerColor = data.headerColor end

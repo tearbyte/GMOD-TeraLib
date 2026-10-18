@@ -1,6 +1,5 @@
 
 local LOAD_LINE_WIDTH = 50
-local WORKSHOP_ID = '3013984464'
 
 local function loadModule( path, client )
 
@@ -51,6 +50,7 @@ local SHARED_MODULES = {
 }
 
 TeraLib = {}
+TeraLib.WORKSHOP_ID = '3013984464'
 
 function TeraLib.PrintLoad( str )
 	print( '| ' .. ljust( str, LOAD_LINE_WIDTH ) .. '|' )
@@ -97,7 +97,7 @@ end
 
 if SERVER then
 
-	resource.AddWorkshop( WORKSHOP_ID )
+	resource.AddWorkshop( TeraLib.WORKSHOP_ID )
 
 	TeraLib.PrintLoad( '' )
 

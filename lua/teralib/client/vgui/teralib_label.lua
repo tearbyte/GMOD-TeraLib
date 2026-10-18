@@ -30,7 +30,7 @@ local PANEL = {}
 function PANEL:Init()
 
 	-- Set default font
-	self:SetFont( 'TeraLibResizableFont' )
+	self:SetFont( TeraLib.vgui.DEFAULT_FONT )
 	self:SetText( '' )
 
 end
