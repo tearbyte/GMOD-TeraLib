@@ -1,19 +1,10 @@
 
-local LOAD_LINE_WIDTH = 50
-
 local function loadModule( path, client )
 
 	if CLIENT and not client then return end
 	if SERVER and client then AddCSLuaFile( 'teralib/' .. path .. '.lua' ) end
 	if SERVER and path:find( 'client' ) then return end
 	include( 'teralib/' .. path .. '.lua' )
-
-end
-
-local function ljust( str, length, padChar )
-
-	padChar = padChar or ' '
-	return str .. string.rep( padChar, math.max( 0, length - #str ) )
 
 end
 
@@ -54,7 +45,7 @@ TeraLib = {}
 TeraLib.WORKSHOP_ID = '3013984464'
 
 function TeraLib.PrintLoad( str )
-	print( '| ' .. ljust( str, LOAD_LINE_WIDTH ) .. '|' )
+	print( '| ' .. str )
 end
 
 local READY_HOOKS = {
@@ -86,7 +77,7 @@ function TeraLib.SetReady( phase )
 
 end
 
-print( '/¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯ TeraLib Loading ¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯\\' )
+print( '/ TeraLib Loading' )
 
 TeraLib.PrintLoad( 'Loading SHARED files...' )
 for _, v in ipairs( SHARED_MODULES ) do
@@ -121,6 +112,6 @@ for _, v in ipairs( CLIENT_MODULES ) do
 
 end
 
-print( '\\_________________ TeraLib ready! __________________/' )
+print( '\\ TeraLib ready!' )
 
 TeraLib.SetReady( 'loaded' )
