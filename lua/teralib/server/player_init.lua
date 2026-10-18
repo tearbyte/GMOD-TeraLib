@@ -1,5 +1,5 @@
 
-local NET_NAME = 'TeraLib:PlayerFullyInitialized'
+local NET_NAME = 'TeraLib.playerInit.FullyInitialized'
 
 util.AddNetworkString( NET_NAME )
 
@@ -13,11 +13,11 @@ net.Receive( NET_NAME, function( len, ply )
 	if initialized[ sid ] then return end
 
 	initialized[ sid ] = true
-	hook.Run( 'PlayerFullyInitialized', ply )
+	hook.Run( 'TeraLib.PlayerFullyInitialized', ply )
 
 end )
 
-hook.Add( 'PlayerDisconnected', 'TeraLib:PlayerInit:Cleanup', function( ply )
+hook.Add( 'PlayerDisconnected', 'TeraLib.playerInit.Cleanup', function( ply )
 
 	if not IsValid( ply ) then return end
 	initialized[ ply:SteamID64() ] = nil

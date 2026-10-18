@@ -157,7 +157,7 @@ function TeraLib.vgui.ShowSettings( page )
 
 end
 
-TeraLib.OnReady( 'vgui', '__TeraLib.InitSettingsCategories', function()
+TeraLib.OnReady( 'vgui', 'TeraLib.vgui.InitSettingsCategories', function()
 
 	local aboutPanel = vgui.Create( 'DPanel' )
 

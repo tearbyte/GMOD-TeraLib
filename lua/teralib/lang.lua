@@ -55,9 +55,9 @@ cvars.AddChangeCallback( 'gmod_language', function( _, _, newVal )
 
 	TeraLib.lang.cur = newVal
 	TeraLib.lang.cache = {}
-	hook.Run( 'TeraLibReloadGUI' )
+	hook.Run( 'TeraLib.vgui.Reload' )
 
-end, 'TeraLib.lang' )
+end, 'TeraLib.lang.UpdateLanguage' )
 
 TeraLib.lang.en = {
 	[ 'TeraLib.poweredby' ] = 'Powered by TeraLib',

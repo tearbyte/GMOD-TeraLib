@@ -8,7 +8,7 @@ local BASE_CENTER_Y = BASE_SCREEN_HEIGHT * 0.5
 
 local scaleH, scaleW = ScrH() / BASE_SCREEN_HEIGHT, ScrW() / BASE_SCREEN_WIDTH
 
-hook.Add( 'OnScreenSizeChanged', '__TeraLib.util.UpdateScreenSize', function()
+hook.Add( 'OnScreenSizeChanged', 'TeraLib.util.UpdateScreenSize', function()
 
 	scaleH, scaleW = ScrH() / BASE_SCREEN_HEIGHT, ScrW() / BASE_SCREEN_WIDTH
 

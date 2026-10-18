@@ -39,12 +39,12 @@ function DRIVER:Connect()
 
 	self.connection.onConnectionFailed = function( db, data )
 		TeraLib.logger:Error( 'DB:MySQL', 'Connection failed: %s', data )
-		hook.Run( 'TeraLib.DB.Failed', db, data )
+		hook.Run( 'TeraLib.db.Failed', db, data )
 		self:OnConnectionFailure( data )
 	end
 	self.connection.onConnected = function( db )
 		TeraLib.logger:Info( 'DB:MySQL', 'Connection established. Instance: %s', self.connection:hostInfo() )
-		hook.Run( 'TeraLib.DB.Connected', db )
+		hook.Run( 'TeraLib.db.Connected', db )
 		self:OnConnectionSuccess()
 	end
 
