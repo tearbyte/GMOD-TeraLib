@@ -49,6 +49,37 @@ function TeraLib.lang.Add( lang, keyPhrase, phrase )
 
 end
 
+--[[
+	Resolve a localizable text.
+	@param text string|table - phrase key or raw string, or { template, args... } where the template
+		is a phrase key or raw string with {1}, {2}... (positional args) and {name} (named args).
+		String args are inserted as is, table args are resolved recursively, the rest goes through tostring.
+		A placeholder without a matching arg is left as is.
+	@param lang string|Player - optional language, see GetPhrase
+	@return string
+]]--
+function TeraLib.lang.Format( text, lang )
+
+	if not istable( text ) then return TeraLib.lang.GetPhrase( text, lang ) end
+
+	local template = TeraLib.lang.GetPhrase( text[ 1 ], lang )
+
+	-- Parentheses drop the replacement count returned by gsub
+	return ( template:gsub( '{(%w+)}', function( key )
+
+		local index = tonumber( key )
+		-- text[ 1 ] is the template, so {1} is text[ 2 ]
+		local value = text[ index and index + 1 or key ]
+
+		if value == nil then return end
+		if isstring( value ) then return value end
+		if istable( value ) then return TeraLib.lang.Format( value, lang ) end
+		return tostring( value )
+
+	end ) )
+
+end
+
 TeraLib.lang.cur = getCurLang()
 
 cvars.AddChangeCallback( 'gmod_language', function( _, _, newVal )
