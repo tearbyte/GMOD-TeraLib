@@ -91,6 +91,7 @@ TeraLib.lang.en = {
 	For players this means a consistent, customisable look across every addon built on TeraLib - without replacing the stock Garry's Mod UI.
 	If you're a developer who'd like to use TeraLib in your own projects, the panel below links to the addon's Workshop page, where developer-oriented materials are collected.]],
 	[ 'TeraLib.TestDrawText' ] = 'This text should demonstrate how TeraLib handles text and wraps it across lines automatically. Everything you see now is a single string passed as an argument to the drawing function and processed automatically, nobody placed the line breaks by hand',
+	[ 'TeraLib.Warn.DuplicateSheet' ] = 'PropertySheetVertical: duplicate sheet name "%s", OpenPage by name now opens sheet #%d, sheet #%d is reachable by index only',
 	[ 'reset' ] = 'Reset',
 	[ 'noname' ] = 'No Name',
 	[ 'nothing' ] = 'Nothing here but crickets... For now'
@@ -128,6 +129,7 @@ TeraLib.lang.ru = {
 	Для игрока это означает единообразный и настраиваемый интерфейс во всех аддонах, использующих TeraLib, - без подмены стандартных элементов Garry's Mod.
 	Если вы разработчик и хотите использовать TeraLib в своих проектах, на панели ниже - ссылка на Workshop-страницу аддона с материалами для разработчиков.]],
 	[ 'TeraLib.TestDrawText' ] = 'Этот текст должен отображать возможность TeraLib работать с текстом и автоматическим его переносом по строкам. Всё, что вы видите сейчас - это одна строка, переданная аргументом в функцию отрисовки и обработанная автоматически, никто переносы не расставлял',
+	[ 'TeraLib.Warn.DuplicateSheet' ] = 'PropertySheetVertical: повторяющееся название вкладки "%s", OpenPage по названию теперь открывает вкладку №%d, вкладка №%d доступна только по номеру',
 	[ 'reset' ] = 'Сбросить',
 	[ 'noname' ] = 'Без названия',
 	[ 'nothing' ] = 'А тута пусто... Пока',
@@ -165,6 +167,7 @@ TeraLib.lang.uk = {
 	Для гравця це означає однаковий і налаштовуваний інтерфейс у всіх аддонах, що використовують TeraLib, - без підміни стандартних елементів Garry's Mod.
 	Якщо ви розробник і хочете використовувати TeraLib у своїх проєктах, на панелі нижче - посилання на Workshop-сторінку аддона з матеріалами для розробників.]],
 	[ 'TeraLib.TestDrawText' ] = 'Цей текст має демонструвати можливість TeraLib працювати з текстом і автоматично переносити його по рядках. Усе, що ви бачите зараз, - це один рядок, переданий аргументом у функцію відмальовування та оброблений автоматично, ніхто переноси не розставляв',
+	[ 'TeraLib.Warn.DuplicateSheet' ] = 'PropertySheetVertical: повторювана назва вкладки "%s", OpenPage за назвою тепер відкриває вкладку №%d, вкладка №%d доступна лише за номером',
 	[ 'reset' ] = 'Скинути',
 	[ 'noname' ] = 'Без назви',
 	[ 'nothing' ] = 'А тут порожньо... Поки що',
