@@ -5,7 +5,7 @@ local COLOR_LIST_WIDTH = 260
 local SWATCH_PADDING = 4
 local ROW_GAP = 2
 local NAME_WINDOW_WIDTH = 400
-local FIRST_BUILT_IN_OPTION = 2 -- Option 1 is the "Built-In themes" header
+local DEFAULT_THEME_OPTION = 1 -- The first built-in theme
 local ALIGNMENT_LEFT = 4
 local SETTINGS_WIDTH = 1300
 local SETTINGS_HEIGHT = 800
@@ -52,6 +52,21 @@ local function isUserTheme( theme )
 	return theme ~= nil and TeraLib.vgui.appearance.presetData.presets[ theme.name ] == theme
 end
 
+local function isBuiltInName( name )
+
+	for _, theme in ipairs( TeraLib.vgui.appearance.basicPresetData ) do
+		if theme.name ~= name then continue end
+		return true
+	end
+
+	return false
+
+end
+
+local function notifyError( text )
+	TeraLib.Notify( text, { type = TeraLib.notify.TYPE_ERROR } )
+end
+
 -- SaveColors writes user themes together with the colors, an empty table keeps the colors as they are
 local function saveUserThemes()
 	TeraLib.vgui.SaveColors( {} )
@@ -75,10 +90,7 @@ local function fillThemes( combo, selectName )
 	local app = TeraLib.vgui.appearance
 
 	combo:Clear()
-	combo:AddChoice( TeraLib.lang.GetPhrase( 'TeraLib.BuiltInPresets' ) )
 	combo:AddChoices( app.basicPresetData )
-	combo:AddSpacer()
-	combo:AddChoice( TeraLib.lang.GetPhrase( 'TeraLib.UserPresets' ) )
 	combo:AddChoices( app.presetData.presets )
 
 	for id, text in pairs( combo.Choices ) do
@@ -87,7 +99,7 @@ local function fillThemes( combo, selectName )
 		return
 	end
 
-	combo:ChooseOptionID( FIRST_BUILT_IN_OPTION )
+	combo:ChooseOptionID( DEFAULT_THEME_OPTION )
 
 end
 
@@ -237,6 +249,11 @@ local function buildAppearancePanel()
 
 	themeButton( 'TeraLib.NewPreset', function()
 		askThemeName( function( name )
+			if isBuiltInName( name ) then
+				notifyError( { 'TeraLib.Theme.BuiltInName', name } )
+				return
+			end
+
 			local theme = copyTheme( edited )
 			theme.name = name
 			app.presetData.presets[ name ] = theme
@@ -247,7 +264,10 @@ local function buildAppearancePanel()
 
 	themeButton( 'TeraLib.SavePreset', function()
 		local _, theme = combo:GetSelected()
-		if not isUserTheme( theme ) then return end
+		if not isUserTheme( theme ) then
+			notifyError( 'TeraLib.Theme.BuiltInReadOnly' )
+			return
+		end
 
 		local saved = copyTheme( edited )
 		saved.name = theme.name
@@ -258,7 +278,10 @@ local function buildAppearancePanel()
 
 	themeButton( 'TeraLib.RemovePreset', function()
 		local _, theme = combo:GetSelected()
-		if not isUserTheme( theme ) then return end
+		if not isUserTheme( theme ) then
+			notifyError( 'TeraLib.Theme.BuiltInReadOnly' )
+			return
+		end
 
 		app.presetData.presets[ theme.name ] = nil
 		saveUserThemes()
