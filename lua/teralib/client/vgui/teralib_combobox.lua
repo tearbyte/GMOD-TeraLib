@@ -81,4 +81,48 @@ function PANEL:Paint( w, h )
 	draw.RoundedBox( 0, 0, 0, w, h, self.bgColor )
 end
 
+--[[
+	Open the dropdown and restyle it: DComboBox creates a default skinned DMenu on every open.
+]]--
+function PANEL:OpenMenu( ... )
+
+	self.BaseClass.OpenMenu( self, ... )
+
+	-- OpenMenu doesn't create a menu when there are no choices
+	local menu = self.Menu
+	if not IsValid( menu ) then return end
+
+	local app = TeraLib.vgui.appearance
+	-- Differs from the field background so the menu doesn't look like its continuation
+	local bgColor = app.button
+	local textColor = TeraLib.util.InvertColor( bgColor )
+	local font = self:GetFont()
+
+	function menu:Paint( w, h )
+		draw.RoundedBox( 0, 0, 0, w, h, bgColor )
+	end
+
+	TeraLib.vgui.StyleScrollbar( menu:GetVBar() )
+
+	for _, option in ipairs( menu:GetCanvas():GetChildren() ) do
+		-- Spacers are plain panels without text
+		if not option.SetTextColor then
+			function option:Paint( w, h )
+				draw.RoundedBox( 0, 0, 0, w, h, app.background )
+			end
+			continue
+		end
+
+		option:SetFont( font )
+		option:SetTextColor( textColor )
+
+		function option:Paint( w, h )
+			if self:IsHovered() then draw.RoundedBox( 0, 0, 0, w, h, app.buttonHover ) end
+			surface.SetDrawColor( app.background )
+			surface.DrawLine( 0, h - 1, w, h - 1 )
+		end
+	end
+
+end
+
 vgui.Register( 'TeraLibComboBox', PANEL, 'DComboBox' )
