@@ -34,6 +34,11 @@ local TYPE_FILLED = 1
 local TYPE_OUTLINED = 2
 local DEFAULT_FRACTION_TYPE = 1
 local CLICK_SOUND = 'Weapon_AR2.Empty'
+local ICON_SIZE_RATIO = 0.7
+local ICON_MATERIAL_FLAGS = 'smooth mips'
+
+-- Not self.BaseClass: TeraLibSwitch inherits this panel, so BaseClass would point back here
+local DLABEL = baseclass.Get( 'DLabel' )
 
 local PANEL = {}
 
@@ -213,6 +218,7 @@ end
 		- fractionOnHover: boolean - animate fraction in/out based on hover
 		- type: number - 1 filled, >1 outlined fraction draw
 		- think: function(self) - custom Think hook
+		- icon: string|IMaterial - square icon on the left side, the text is shifted past it
 ]]--
 function PANEL:SetupFromData( data )
 
@@ -259,6 +265,34 @@ function PANEL:SetupFromData( data )
 	end
 
 	if data.think then self.customThink = data.think end
+	if data.icon then self:SetIcon( data.icon ) end
+
+end
+
+--[[
+	Set the icon drawn on the left side of the button.
+	@param icon string|IMaterial|nil - material path or material, nil removes the icon
+]]--
+function PANEL:SetIcon( icon )
+
+	self.iconMaterial = isstring( icon ) and Material( icon, ICON_MATERIAL_FLAGS ) or icon
+	self.iconInset = nil
+	self:SetTextInset( 0, 0 )
+	self:InvalidateLayout()
+
+end
+
+--[[
+	Shift the text past the icon. The icon is square and as tall as the button,
+	so the inset is the button height; it is only reapplied when the height changes.
+]]--
+function PANEL:PerformLayout( w, h )
+
+	DLABEL.PerformLayout( self, w, h )
+
+	if not self.iconMaterial or self.iconInset == h then return end
+	self.iconInset = h
+	self:SetTextInset( h, 0 )
 
 end
 
@@ -365,6 +399,24 @@ function PANEL:Paint( w, h )
 	if not ( self.fractionType and self.fractionPaint ) then return end
 	surface.SetDrawColor( self.fractionColor )
 	self:fractionPaint( w, h )
+
+end
+
+--[[
+	Draw the icon above the fraction overlay, the same layer as the text.
+	@param w number - panel width
+	@param h number - panel height
+]]--
+function PANEL:PaintOver( w, h )
+
+	if not self.iconMaterial then return end
+
+	local size = h * ICON_SIZE_RATIO
+	local offset = ( h - size ) * HALF
+
+	surface.SetDrawColor( color_white )
+	surface.SetMaterial( self.iconMaterial )
+	surface.DrawTexturedRect( offset, offset, size, size )
 
 end
 
