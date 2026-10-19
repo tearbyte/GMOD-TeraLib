@@ -1,10 +1,12 @@
 
-local COLOR_CELL_WIDTH = 300
-local COLOR_CELL_HEIGHT = 280
-local COLOR_CELL_SPACE = 10
-local COLOR_CELL_PADDING = 5
-local COLOR_LABEL_HEIGHT = 20
-local COLOR_BUTTON_HEIGHT = 24
+local PAGE_PADDING = 5
+local ROW_HEIGHT = 24
+local COLOR_LIST_WIDTH = 260
+local SWATCH_PADDING = 4
+local ROW_GAP = 2
+local NAME_WINDOW_WIDTH = 400
+local FIRST_BUILT_IN_OPTION = 2 -- Option 1 is the "Built-In themes" header
+local ALIGNMENT_LEFT = 4
 local SETTINGS_WIDTH = 1300
 local SETTINGS_HEIGHT = 800
 local ABOUT_TEXT_PADDING = 10
@@ -28,16 +30,132 @@ local function copyColor( color )
 end
 
 --[[
-	Build the appearance page: one color mixer per theme color and an apply button.
+	Copy every theme color from a theme or the appearance table.
+	Saved themes come from JSON and may miss newer keys, those fall back to the current theme.
+	@param source table
+	@return table - { [themeKey] = Color }
+]]--
+local function copyTheme( source )
+
+	local colors = {}
+	for _, field in ipairs( COLOR_FIELDS ) do
+		colors[ field.key ] = copyColor( source[ field.key ] or TeraLib.vgui.appearance[ field.key ] )
+	end
+
+	return colors
+
+end
+
+local function isUserTheme( theme )
+	return theme ~= nil and TeraLib.vgui.appearance.presetData.presets[ theme.name ] == theme
+end
+
+-- SaveColors writes user themes together with the colors, an empty table keeps the colors as they are
+local function saveUserThemes()
+	TeraLib.vgui.SaveColors( {} )
+end
+
+local function applyTheme( colors )
+
+	TeraLib.vgui.SaveColors( colors )
+	hook.Run( 'TeraLib.vgui.Reload' )
+	TeraLib.vgui.ShowSettings( TeraLib.lang.GetPhrase( 'TeraLib.vgui' ) )
+
+end
+
+--[[
+	Fill the theme list: built-in themes, then user themes.
+	@param combo Panel - TeraLibComboBox
+	@param selectName string - theme to select, the first built-in theme if not found
+]]--
+local function fillThemes( combo, selectName )
+
+	local app = TeraLib.vgui.appearance
+
+	combo:Clear()
+	combo:AddChoice( TeraLib.lang.GetPhrase( 'TeraLib.BuiltInPresets' ) )
+	combo:AddChoices( app.basicPresetData )
+	combo:AddSpacer()
+	combo:AddChoice( TeraLib.lang.GetPhrase( 'TeraLib.UserPresets' ) )
+	combo:AddChoices( app.presetData.presets )
+
+	for id, text in pairs( combo.Choices ) do
+		if text ~= selectName then continue end
+		combo:ChooseOptionID( id )
+		return
+	end
+
+	combo:ChooseOptionID( FIRST_BUILT_IN_OPTION )
+
+end
+
+--[[
+	Ask for a new theme name in a small window.
+	@param onConfirm function( name ) - called with a non-empty name
+]]--
+local function askThemeName( onConfirm )
+
+	local pad = TeraLib.util.ScrW( PAGE_PADDING )
+	local rowHeight = TeraLib.util.ScrH( ROW_HEIGHT )
+
+	local workspace = TeraLib.vgui.Window( {
+		text = TeraLib.lang.GetPhrase( 'TeraLib.NewPreset' ),
+		-- Title bar, text entry and button rows, with a gap above, between and below the content
+		size = { x = TeraLib.util.ScrW( NAME_WINDOW_WIDTH ), y = rowHeight * 3 + pad * 3 },
+		upperFrameHeight = rowHeight,
+		center = true,
+		isDraggable = true,
+	} )
+
+	-- A one-off window, closing removes it instead of hiding
+	workspace.Hide = function()
+		table.RemoveByValue( TeraLib.vgui.windows, workspace:GetParent() )
+		workspace:Remove()
+	end
+
+	local entry = TeraLib.vgui.TextEntry( {
+		parent = workspace,
+		dock = TOP,
+		size = { x = 0, y = rowHeight },
+		dockMargin = { pad, pad, pad, 0 },
+		placeholder = TeraLib.lang.GetPhrase( 'TeraLib.InsertName' ),
+	} )
+
+	TeraLib.vgui.ColorableButton( {
+		parent = workspace,
+		dock = TOP,
+		size = { x = 0, y = rowHeight },
+		dockMargin = { pad, pad, pad, pad },
+		text = TeraLib.lang.GetPhrase( 'TeraLib.Create' ),
+		DoClick = function()
+			local name = entry:GetValue()
+			workspace:Hide()
+			if name == '' then return end
+			onConfirm( name )
+		end,
+	} )
+
+	workspace:Show()
+
+end
+
+--[[
+	Build the appearance page: theme selector, list of theme colors and one color mixer for the selected color.
 	@return Panel
 ]]--
 local function buildAppearancePanel()
 
 	local app = TeraLib.vgui.appearance
-	local pending = {}
-	local padX, padY = TeraLib.util.ScrW( COLOR_CELL_PADDING ), TeraLib.util.ScrH( COLOR_CELL_PADDING )
-	local buttonHeight = TeraLib.util.ScrH( COLOR_BUTTON_HEIGHT )
-	local resetText = TeraLib.lang.GetPhrase( 'reset' )
+	local pad = TeraLib.util.ScrW( PAGE_PADDING )
+	local rowHeight = TeraLib.util.ScrH( ROW_HEIGHT )
+	local swatchPadding = TeraLib.util.ScrH( SWATCH_PADDING )
+	local rowGap = TeraLib.util.ScrH( ROW_GAP )
+	-- Contrasts with the row so dark and bright swatches both stay visible
+	local swatchOutline = TeraLib.util.InvertColor( app.button )
+	local edited = copyTheme( app )
+	local selected = COLOR_FIELDS[ 1 ]
+	local rows = {}
+	local combo, title, mixer
 
 	local panel = vgui.Create( 'DPanel' )
 
@@ -45,70 +163,173 @@ local function buildAppearancePanel()
 		draw.RoundedBox( 0, 0, 0, w, h, app.background )
 	end
 
-	-- BOTTOM docks have to be created before FILL ones
+	local function selectField( field )
+		selected = field
+		for _, row in ipairs( rows ) do
+			row.select = row.field == field
+		end
+
+		title:SetText( TeraLib.lang.GetPhrase( field.phrase ) )
+		mixer:SetAlphaBar( field.alpha or false )
+		mixer:SetColor( copyColor( edited[ field.key ] ) )
+	end
+
+	local function loadSelectedTheme()
+		local _, theme = combo:GetSelected()
+		if not theme then return false end
+		edited = copyTheme( theme )
+		selectField( selected )
+		return true
+	end
+
+	-- TOP, BOTTOM and side docks have to be created before FILL ones
 	TeraLib.vgui.ColorableButton( {
 		parent = panel,
-		text = TeraLib.lang.GetPhrase( 'TeraLib.SaveColors' ),
 		dock = BOTTOM,
-		size = { x = 0, y = buttonHeight },
-		dockMargin = { padX, padY, padX, padY },
-		fractionOnHover = true,
+		size = { x = 0, y = rowHeight },
+		dockMargin = { pad, pad, pad, pad },
+		text = TeraLib.lang.GetPhrase( 'TeraLib.SaveColors' ),
+		DoClick = function() applyTheme( edited ) end,
+	} )
+
+	combo = TeraLib.vgui.ComboBox( {
+		parent = panel,
+		dock = TOP,
+		size = { x = 0, y = rowHeight },
+		dockMargin = { pad, pad, pad, 0 },
+	} )
+	fillThemes( combo )
+
+	local buttonRow = vgui.Create( 'DPanel', panel )
+	buttonRow:Dock( TOP )
+	buttonRow:SetTall( rowHeight )
+	buttonRow:DockMargin( pad, pad, pad, 0 )
+	buttonRow:SetPaintBackground( false )
+
+	local themeButtons = {}
+
+	-- Buttons share the row width equally
+	function buttonRow:PerformLayout( w, h )
+		local count = #themeButtons
+		local buttonWidth = ( w - pad * ( count - 1 ) ) / count
+		for i, button in ipairs( themeButtons ) do
+			button:SetPos( ( i - 1 ) * ( buttonWidth + pad ), 0 )
+			button:SetSize( buttonWidth, h )
+		end
+	end
+
+	local function themeButton( phrase, onClick )
+		themeButtons[ #themeButtons + 1 ] = TeraLib.vgui.ColorableButton( {
+			parent = buttonRow,
+			text = TeraLib.lang.GetPhrase( phrase ),
+			DoClick = onClick,
+		} )
+	end
+
+	themeButton( 'TeraLib.LoadPreset', loadSelectedTheme )
+
+	themeButton( 'TeraLib.LoadPresetAndReset', function()
+		if not loadSelectedTheme() then return end
+		applyTheme( edited )
+	end )
+
+	themeButton( 'TeraLib.NewPreset', function()
+		askThemeName( function( name )
+			local theme = copyTheme( edited )
+			theme.name = name
+			app.presetData.presets[ name ] = theme
+			saveUserThemes()
+			fillThemes( combo, name )
+		end )
+	end )
+
+	themeButton( 'TeraLib.SavePreset', function()
+		local _, theme = combo:GetSelected()
+		if not isUserTheme( theme ) then return end
+
+		local saved = copyTheme( edited )
+		saved.name = theme.name
+		app.presetData.presets[ theme.name ] = saved
+		saveUserThemes()
+		fillThemes( combo, theme.name )
+	end )
+
+	themeButton( 'TeraLib.RemovePreset', function()
+		local _, theme = combo:GetSelected()
+		if not isUserTheme( theme ) then return end
+
+		app.presetData.presets[ theme.name ] = nil
+		saveUserThemes()
+		fillThemes( combo )
+	end )
+
+	local body = vgui.Create( 'DPanel', panel )
+	body:Dock( FILL )
+	body:DockMargin( pad, pad, pad, 0 )
+	body:SetPaintBackground( false )
+
+	local list = TeraLib.vgui.ScrollPanel( { parent = body, dock = LEFT, size = { x = TeraLib.util.ScrW( COLOR_LIST_WIDTH ), y = 0 } } )
+
+	for _, field in ipairs( COLOR_FIELDS ) do
+		local row = TeraLib.vgui.ColorableButton( {
+			parent = list,
+			dock = TOP,
+			size = { x = 0, y = rowHeight },
+			dockMargin = { 0, 0, 0, rowGap },
+			text = TeraLib.lang.GetPhrase( field.phrase ),
+			alignment = ALIGNMENT_LEFT,
+			DoClick = function() selectField( field ) end,
+		} )
+		row.field = field
+		row:SetTextInset( rowHeight + pad, 0 )
+		list:AddItem( row )
+		rows[ #rows + 1 ] = row
+
+		local swatch = vgui.Create( 'DPanel', row )
+		swatch:Dock( LEFT )
+		swatch:SetWide( rowHeight - swatchPadding * 2 )
+		swatch:DockMargin( swatchPadding, swatchPadding, 0, swatchPadding )
+		swatch:SetMouseInputEnabled( false )
+
+		function swatch:Paint( w, h )
+			draw.RoundedBox( 0, 0, 0, w, h, edited[ field.key ] )
+			surface.SetDrawColor( swatchOutline )
+			surface.DrawOutlinedRect( 0, 0, w, h )
+		end
+	end
+
+	local editor = vgui.Create( 'DPanel', body )
+	editor:Dock( FILL )
+	editor:DockMargin( pad, 0, 0, 0 )
+	editor:DockPadding( pad, pad, pad, pad )
+
+	function editor:Paint( w, h )
+		draw.RoundedBox( 0, 0, 0, w, h, app.surface )
+	end
+
+	title = TeraLib.vgui.Label( { parent = editor, dock = TOP, size = { x = 0, y = rowHeight } } )
+
+	TeraLib.vgui.ColorableButton( {
+		parent = editor,
+		dock = BOTTOM,
+		size = { x = 0, y = rowHeight },
+		dockMargin = { 0, pad, 0, 0 },
+		text = TeraLib.lang.GetPhrase( 'reset' ),
 		DoClick = function()
-			TeraLib.vgui.SaveColors( pending )
-			hook.Run( 'TeraLib.vgui.Reload' )
-			TeraLib.vgui.ShowSettings( TeraLib.lang.GetPhrase( 'TeraLib.vgui' ) )
+			edited[ selected.key ] = copyColor( app[ selected.key ] )
+			mixer:SetColor( copyColor( edited[ selected.key ] ) )
 		end,
 	} )
 
-	local scroll = TeraLib.vgui.ScrollPanel( { parent = panel, dock = FILL } )
+	mixer = vgui.Create( 'DColorMixer', editor )
+	mixer:Dock( FILL )
+	mixer:SetPalette( false )
 
-	local layout = scroll:Add( 'DIconLayout' )
-	layout:Dock( FILL )
-	layout:DockMargin( padX, padY, padX, padY )
-	layout:SetSpaceX( TeraLib.util.ScrW( COLOR_CELL_SPACE ) )
-	layout:SetSpaceY( TeraLib.util.ScrH( COLOR_CELL_SPACE ) )
-
-	for _, field in ipairs( COLOR_FIELDS ) do
-		local cell = layout:Add( 'DPanel' )
-		cell:SetSize( TeraLib.util.ScrW( COLOR_CELL_WIDTH ), TeraLib.util.ScrH( COLOR_CELL_HEIGHT ) )
-		cell:DockPadding( padX, padY, padX, padY )
-
-		function cell:Paint( w, h )
-			draw.RoundedBox( 0, 0, 0, w, h, app.surface )
-		end
-
-		TeraLib.vgui.Label( {
-			parent = cell,
-			text = TeraLib.lang.GetPhrase( field.phrase ),
-			dock = TOP,
-			size = { x = 0, y = TeraLib.util.ScrH( COLOR_LABEL_HEIGHT ) },
-		} )
-
-		local mixer
-
-		TeraLib.vgui.ColorableButton( {
-			parent = cell,
-			text = resetText,
-			dock = BOTTOM,
-			size = { x = 0, y = buttonHeight },
-			dockMargin = { 0, padY, 0, 0 },
-			fractionOnHover = true,
-			DoClick = function()
-				mixer:SetColor( copyColor( app[ field.key ] ) )
-				pending[ field.key ] = nil
-			end,
-		} )
-
-		mixer = vgui.Create( 'DColorMixer', cell )
-		mixer:Dock( FILL )
-		mixer:SetPalette( false )
-		mixer:SetAlphaBar( field.alpha or false )
-		mixer:SetColor( copyColor( app[ field.key ] ) )
-
-		function mixer:ValueChanged( color )
-			pending[ field.key ] = copyColor( color )
-		end
+	function mixer:ValueChanged( color )
+		edited[ selected.key ] = copyColor( color )
 	end
+
+	selectField( selected )
 
 	return panel
 
