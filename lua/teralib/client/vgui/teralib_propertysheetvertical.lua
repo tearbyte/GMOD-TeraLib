@@ -20,6 +20,10 @@
 local DEFAULT_LIST_WIDTH = 120
 local DEFAULT_BUTTON_HEIGHT = 20
 local TITLE_ALIGNMENT_LEFT = 4
+local BUTTON_TEXT_PADDING = 8
+
+-- TeraLibScrollPanel doesn't override PerformLayout, the DScrollPanel one does the layout
+local DSCROLLPANEL = baseclass.Get( 'DScrollPanel' )
 
 -- Margins in base screen units: left, top, right, bottom
 local LIST_MARGIN = { 3, 3, 2, 3 }
@@ -60,6 +64,7 @@ end
 		- size: table {x, y} - explicit content size; auto-derived from parent if omitted
 		- list: number - explicit width of the side list panel
 		- percent: number - alternative side-list width as a fraction of total width
+		  Without list and percent the side list widens to fit the longest button
 		- listPos: number - dock side for the list (LEFT or RIGHT)
 		- buttonSize: number - height of each list button (already scaled)
 		- color: Color - main panel background
@@ -86,6 +91,9 @@ function PANEL:SetupFromData( data )
 
 	self.buttonSize = data.buttonSize or TeraLib.util.ScrH( DEFAULT_BUTTON_HEIGHT )
 
+	self.autoWidth = not ( data.list or data.percent )
+	self.contentWidth = 0
+
 	self.selectColor = data.selectColor or TeraLib.vgui.appearance.active
 
 	self.listPanel = vgui.Create( 'DPanel', self )
@@ -97,6 +105,14 @@ function PANEL:SetupFromData( data )
 	self.list = vgui.Create( 'TeraLibScrollPanel', self.listPanel )
 	self.list:SetupFromData( { dock = FILL } )
 	self.list.buttons = {}
+
+	if self.autoWidth then
+		local sheet = self
+		function self.list:PerformLayout( w, h )
+			DSCROLLPANEL.PerformLayout( self, w, h )
+			sheet:updateListWidth()
+		end
+	end
 
 	-- Create canvas (content area)
 	self.canvas = vgui.Create( 'DPanel', self )
@@ -155,6 +171,40 @@ local function makeDoClick( sheet )
 end
 
 --[[
+	Widen the side list to the widest button, never below the default width.
+	The scrollbar takes width from the buttons, so it is added while the scrollbar is enabled.
+	Called after the list layout, where DScrollPanel enables or disables the scrollbar.
+]]--
+function PANEL:updateListWidth()
+
+	local scrollbar = self.list:GetVBar()
+	local width = self.contentWidth + ( scrollbar.Enabled and scrollbar:GetWide() or 0 )
+	width = math.max( width, TeraLib.util.ScrW( DEFAULT_LIST_WIDTH ) )
+
+	-- SetWide relayouts the list, which calls this again
+	if self.listPanel:GetWide() == width then return end
+	self.listPanel:SetWide( width )
+
+end
+
+--[[
+	Width a sheet button needs to show its text without clipping:
+	text, icon (as wide as the button is tall), text padding and button margins.
+	@param button Panel - sheet button
+	@param hasIcon boolean
+	@return number
+]]--
+function PANEL:measureButton( button, hasIcon )
+
+	surface.SetFont( button:GetFont() )
+	local textWidth = surface.GetTextSize( button:GetText() )
+	local marginLeft, _, marginRight = scaleMargin( BUTTON_MARGIN )
+
+	return textWidth + ( hasIcon and self.buttonSize or 0 ) + TeraLib.util.ScrW( BUTTON_TEXT_PADDING ) * 2 + marginLeft + marginRight
+
+end
+
+--[[
 	Create a list button for a sheet and attach its tab to the canvas.
 	Shared by SetSheets and AddSheets.
 	@param buttonData table - {text, tab[, icon, DoClick]}
@@ -191,6 +241,10 @@ function PANEL:createSheetButton( buttonData, doClick )
 	self.list.buttons[ buttonData.text ] = button
 	self.list:AddItem( button )
 
+	if not self.autoWidth then return end
+	self.contentWidth = math.max( self.contentWidth, self:measureButton( button, buttonData.icon ~= nil ) )
+	self:updateListWidth()
+
 end
 
 --[[
@@ -204,6 +258,7 @@ function PANEL:SetSheets( buttons )
 
 	self.list.buttons = {}
 	self.list:Clear()
+	self.contentWidth = 0
 	self:SetTitle( TeraLib.lang.GetPhrase( 'TeraLib.ClickToOpen' ) )
 
 	local doClick = makeDoClick( self )
