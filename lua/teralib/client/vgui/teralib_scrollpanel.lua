@@ -15,6 +15,9 @@
 local SCROLLBAR_RIGHT_MARGIN = 20
 local SHOWPOS_OFFSET = 20
 
+-- Not self.BaseClass, so panels inheriting this one don't call back into it
+local DSCROLLPANEL = baseclass.Get( 'DScrollPanel' )
+
 local PANEL = {}
 
 --[[
@@ -118,6 +121,9 @@ end
 	@param scroll number - current vertical scroll value (negative)
 ]]--
 function PANEL:OnVScroll( scroll )
+
+	-- The base moves the canvas, without it only the scrollbar moves
+	DSCROLLPANEL.OnVScroll( self, scroll )
 
 	local _, canvasSize = self:GetCanvas():GetSize()
 	self.canvasSize = canvasSize
