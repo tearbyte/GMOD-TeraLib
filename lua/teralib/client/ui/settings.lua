@@ -10,6 +10,8 @@ local ALIGNMENT_LEFT = 4
 local SETTINGS_WIDTH = 1300
 local SETTINGS_HEIGHT = 800
 local ABOUT_TEXT_PADDING = 10
+local ABOUT_ICON = 'icon16/information.png'
+local APPEARANCE_ICON = 'icon16/palette.png'
 
 local COLOR_FIELDS = {
 	{ key = 'background', phrase = 'TeraLib.Color.Background' },
@@ -350,11 +352,12 @@ function TeraLib.vgui.SettingsWindow()
 		parent = window
 	} )
 
-	function window:AddCategory( name, panel )
+	function window:AddCategory( name, panel, icon )
 		sheet:AddSheets {
 			{
 				text = name,
-				tab = panel
+				tab = panel,
+				icon = icon
 			}
 		}
 	end
@@ -395,7 +398,7 @@ TeraLib.OnReady( 'vgui', 'TeraLib.vgui.InitSettingsCategories', function()
 
 	TeraLib.vgui.PoweredBy { parent = aboutPanel }
 
-	TeraLib.vgui.settings:AddCategory( TeraLib.lang.GetPhrase( 'TeraLib.About' ), aboutPanel )
-	TeraLib.vgui.settings:AddCategory( TeraLib.lang.GetPhrase( 'TeraLib.vgui' ), buildAppearancePanel() )
+	TeraLib.vgui.settings:AddCategory( TeraLib.lang.GetPhrase( 'TeraLib.About' ), aboutPanel, ABOUT_ICON )
+	TeraLib.vgui.settings:AddCategory( TeraLib.lang.GetPhrase( 'TeraLib.vgui' ), buildAppearancePanel(), APPEARANCE_ICON )
 
 end )
