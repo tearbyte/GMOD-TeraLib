@@ -62,19 +62,3 @@ end
 function TeraLib.vgui.PoweredBy( data )
 	return createFromData( 'TeraLibPoweredBy', data or {} )
 end
-
---[[
-	Notification function (no wrapper needed since it returns nothing)
-	@param data table - notification parameters
-]]--
-function TeraLib.vgui.Notify( data )
-	surface.PlaySound( 'TeraLib/notify.mp3' )
-end
-
---[[
-	Remove notification by index
-	@param index - notification index or name
-]]--
-function TeraLib.vgui.RemoveNotification( index )
-	TeraLib.vgui.notifications[ index ] = nil
-end

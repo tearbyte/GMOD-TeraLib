@@ -22,7 +22,6 @@ TeraLib.vgui.appearance = TeraLib.vgui.appearance or {}
 TeraLib.vgui.appearance.presetData = TeraLib.vgui.appearance.presetData or { presets = {} }
 TeraLib.vgui.appearance.basicPresetData = {}
 TeraLib.vgui.windows = TeraLib.vgui.windows or {}
-TeraLib.vgui.notifications = {}
 TeraLib.vgui.DEFAULT_FONT = 'TeraLibResizableFont'
 
 surface.CreateFont( TeraLib.vgui.DEFAULT_FONT, {

@@ -38,7 +38,8 @@ local SERVER_MODULES = {
 local SHARED_MODULES = {
 	'lang',
 	'enums',
-	'logger'
+	'logger',
+	'notify'
 }
 
 TeraLib = {}
