@@ -26,6 +26,7 @@ local CLIENT_MODULES = {
 	'vgui/teralib_poweredby',
 	'vgui/wrappers',
 	'ui/settings',
+	'ui/notifications',
 	'vgui',
 	'player_init',
 }

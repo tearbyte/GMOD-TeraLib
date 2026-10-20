@@ -100,7 +100,6 @@ if SERVER then
 end
 
 local DEFAULT_LENGTH = 5
-local TERALIB_SOUND = 'teralib/notify.mp3'
 local GENERIC_SOUND = 'buttons/button15.wav'
 
 local TYPE_SOUNDS = {
@@ -111,22 +110,6 @@ local TYPE_SOUNDS = {
 	[ TeraLib.notify.TYPE_CLEANUP ] = GENERIC_SOUND,
 }
 
-local function showStock( message, data, defaultSound )
-
-	local notifyType = data.type or TeraLib.notify.TYPE_GENERIC
-	notification.AddLegacy( message, notifyType, data.length or DEFAULT_LENGTH )
-	surface.PlaySound( data.sound or defaultSound or TYPE_SOUNDS[ notifyType ] )
-
-end
-
-local STYLES = {
-	[ TeraLib.notify.STYLE_GMOD ] = showStock,
-
-	-- TODO: own notification panel. Until then it is the stock notification with the TeraLib sound
-	[ TeraLib.notify.STYLE_TERALIB ] = function( message, data )
-		showStock( message, data, TERALIB_SOUND )
-	end,
-}
 
 --[[
 	Print a message in the chat, chat.AddText style.
@@ -158,14 +141,36 @@ end
 		- progress: any - id of a progress notification, shown until TeraLib.notify.Kill or length.
 			Calling Notify again with the same id updates its text and fraction
 		- fraction: number - progress bar fill 0..1, an endless running bar if omitted
+		STYLE_TERALIB only, see TeraLib.vgui.Notify:
+		- color: Color - background
+		- icon: string|IMaterial - icon on the left side
+		- avatar: Player|string - player or SteamID64, used when there is no icon
 ]]--
 function TeraLib.Notify( text, data )
 
 	data = data or {}
 	local message = TeraLib.lang.Format( text )
 
+	-- Progress becomes a titled notification: noTimer until Kill, or timed when a length is given
+	if data.style == TeraLib.notify.STYLE_TERALIB then
+		TeraLib.vgui.Notify( {
+			text = message,
+			title = data.progress,
+			delay = data.length,
+			noTimer = data.progress ~= nil and data.length == nil,
+			fraction = data.fraction,
+			color = data.color,
+			icon = data.icon,
+			avatar = data.avatar,
+			sound = data.sound,
+		} )
+		return
+	end
+
 	if data.progress == nil then
-		STYLES[ data.style or TeraLib.notify.STYLE_GMOD ]( message, data )
+		local notifyType = data.type or TeraLib.notify.TYPE_GENERIC
+		notification.AddLegacy( message, notifyType, data.length or DEFAULT_LENGTH )
+		surface.PlaySound( data.sound or TYPE_SOUNDS[ notifyType ] )
 		return
 	end
 
@@ -178,11 +183,14 @@ function TeraLib.Notify( text, data )
 end
 
 --[[
-	Remove a progress notification.
+	Remove a progress notification of any style.
 	@param id any - progress notification id
 ]]--
 function TeraLib.notify.Kill( id )
+
 	notification.Kill( id )
+	TeraLib.vgui.RemoveNotification( id )
+
 end
 
 net.Receive( NET_CHAT, function()
