@@ -12,6 +12,13 @@ local SETTINGS_HEIGHT = 800
 local ABOUT_TEXT_PADDING = 10
 local ABOUT_ICON = 'icon16/information.png'
 local APPEARANCE_ICON = 'icon16/palette.png'
+local PREVIEW_WIDTH = 320
+local PREVIEW_CARD_ROWS = 4
+local PREVIEW_SCROLL_HEIGHT = 130
+local PREVIEW_SCROLL_ROWS = 8
+local PREVIEW_LIST_ROWS = 15
+local PREVIEW_INDEX_WIDTH = 40
+local PREVIEW_SWITCH_TYPES = { 3, 5 } -- Square and round knob
 
 local COLOR_FIELDS = {
 	{ key = 'background', phrase = 'TeraLib.Color.Background' },
@@ -29,6 +36,11 @@ local COLOR_FIELDS = {
 
 local function copyColor( color )
 	return Color( color.r, color.g, color.b, color.a )
+end
+
+-- The preview keeps references to the edited colors, so they are changed in place instead of replaced
+local function assignColor( target, source )
+	target.r, target.g, target.b, target.a = source.r, source.g, source.b, source.a
 end
 
 --[[
@@ -154,6 +166,143 @@ local function askThemeName( onConfirm )
 end
 
 --[[
+	Build the live preview: components drawn with the edited, not yet applied colors.
+	Components keep references to the passed Color objects, so editing them in place updates the preview.
+	@param parent Panel
+	@param colors table - { [themeKey] = Color }, edited in place by the color mixer
+	@return Panel
+]]--
+local function buildPreview( parent, colors )
+
+	local pad = TeraLib.util.ScrW( PAGE_PADDING )
+	local rowHeight = TeraLib.util.ScrH( ROW_HEIGHT )
+	local rowSize = { x = 0, y = rowHeight }
+	local switches = {}
+
+	local preview = vgui.Create( 'DPanel', parent )
+	preview:Dock( RIGHT )
+	preview:SetWide( TeraLib.util.ScrW( PREVIEW_WIDTH ) )
+	preview:DockMargin( pad, 0, 0, 0 )
+	preview:DockPadding( pad, pad, pad, pad )
+
+	function preview:Paint( w, h )
+		draw.RoundedBox( 0, 0, 0, w, h, colors.background )
+	end
+
+	-- Switch recolors itself only while its knob moves
+	function preview:Think()
+		for _, switch in ipairs( switches ) do
+			switch:updateActiveColor()
+		end
+	end
+
+	local function previewButton( card, phrase, extra )
+
+		local data = {
+			parent = card,
+			dock = TOP,
+			size = rowSize,
+			dockMargin = { 0, 0, 0, pad },
+			text = TeraLib.lang.GetPhrase( phrase ),
+			buttonColor = colors.button,
+			hoverColor = colors.buttonHover,
+			fractionColor = colors.accent,
+			selectColor = colors.active,
+			fractionOnHover = true,
+		}
+		if extra then table.Merge( data, extra ) end
+		return TeraLib.vgui.ColorableButton( data )
+
+	end
+
+	TeraLib.vgui.Label( { parent = preview, dock = TOP, size = rowSize, text = TeraLib.lang.GetPhrase( 'TeraLib.Preview' ) } )
+
+	local card = vgui.Create( 'DPanel', preview )
+	card:Dock( TOP )
+	card:DockPadding( pad, pad, pad, 0 )
+	-- Three buttons and the switch row, each with a gap below
+	card:SetTall( ( rowHeight + pad ) * PREVIEW_CARD_ROWS + pad )
+
+	function card:Paint( w, h )
+		draw.RoundedBox( 0, 0, 0, w, h, colors.surface )
+	end
+
+	previewButton( card, 'TeraLib.Color.Button' )
+	previewButton( card, 'TeraLib.Color.Active' ).select = true
+	previewButton( card, 'TeraLib.Color.ButtonHover', { noBgColor = true, type = TRANSPARENT } )
+
+	local switchRow = vgui.Create( 'DPanel', card )
+	switchRow:Dock( TOP )
+	switchRow:SetTall( rowHeight )
+	switchRow:SetPaintBackground( false )
+
+	for _, switchType in ipairs( PREVIEW_SWITCH_TYPES ) do
+		for _, active in ipairs( { false, true } ) do
+			switches[ #switches + 1 ] = TeraLib.vgui.Switch( {
+				parent = switchRow,
+				dock = LEFT,
+				dockMargin = { 0, 0, pad, 0 },
+				type = switchType,
+				height = rowHeight,
+				active = active,
+				activeColor = colors.switchOn,
+				inactiveColor = colors.switchOff,
+				buttonColor = colors.button,
+			} )
+		end
+	end
+
+	local scroll = TeraLib.vgui.ScrollPanel( {
+		parent = preview,
+		dock = TOP,
+		size = { x = 0, y = TeraLib.util.ScrH( PREVIEW_SCROLL_HEIGHT ) },
+		dockMargin = { 0, pad, 0, 0 },
+		lineBkgColor = colors.scrollTrack,
+		gripColor = colors.scrollGrip,
+		buttonColor = colors.button,
+		buttonHoverColor = colors.buttonHover,
+	} )
+
+	function scroll:Paint( w, h )
+		draw.RoundedBox( 0, 0, 0, w, h, colors.surface )
+	end
+
+	for i = 1, PREVIEW_SCROLL_ROWS do
+		scroll:AddItem( previewButton( scroll, 'TeraLib.Color.ScrollTrack', { text = i .. '. ' .. TeraLib.lang.GetPhrase( 'TeraLib.Color.ScrollTrack' ) } ) )
+	end
+
+	local lines = {}
+	for i = 1, PREVIEW_LIST_ROWS do
+		lines[ i ] = { i, TeraLib.lang.GetPhrase( 'noname' ) }
+	end
+
+	local listView = TeraLib.vgui.ListView( {
+		parent = preview,
+		dock = FILL,
+		dockMargin = { 0, pad, 0, 0 },
+		color = colors.surface,
+		headerColor = colors.surfaceAlt,
+		headerHoverColor = colors.buttonHover,
+		lineColor = colors.surface,
+		altLineColor = colors.surfaceAlt,
+		hoverColor = colors.buttonHover,
+		selectionColor = colors.active,
+		columns = { { name = '#', width = TeraLib.util.ScrW( PREVIEW_INDEX_WIDTH ) }, TeraLib.lang.GetPhrase( 'TeraLib.Color.SurfaceAlt' ) },
+		lines = lines,
+	} )
+
+	TeraLib.vgui.StyleScrollbar( listView.VBar, {
+		track = colors.scrollTrack,
+		button = colors.button,
+		buttonHover = colors.buttonHover,
+		grip = colors.scrollGrip,
+	} )
+
+	return preview
+
+end
+
+--[[
 	Build the appearance page: theme selector, list of theme colors and one color mixer for the selected color.
 	@return Panel
 ]]--
@@ -191,7 +340,12 @@ local function buildAppearancePanel()
 	local function loadSelectedTheme()
 		local _, theme = combo:GetSelected()
 		if not theme then return false end
-		edited = copyTheme( theme )
+
+		local source = copyTheme( theme )
+		for key, color in pairs( source ) do
+			assignColor( edited[ key ], color )
+		end
+
 		selectField( selected )
 		return true
 	end
@@ -323,6 +477,8 @@ local function buildAppearancePanel()
 		end
 	end
 
+	buildPreview( body, edited )
+
 	local editor = vgui.Create( 'DPanel', body )
 	editor:Dock( FILL )
 	editor:DockMargin( pad, 0, 0, 0 )
@@ -341,7 +497,7 @@ local function buildAppearancePanel()
 		dockMargin = { 0, pad, 0, 0 },
 		text = TeraLib.lang.GetPhrase( 'reset' ),
 		DoClick = function()
-			edited[ selected.key ] = copyColor( app[ selected.key ] )
+			assignColor( edited[ selected.key ], app[ selected.key ] )
 			mixer:SetColor( copyColor( edited[ selected.key ] ) )
 		end,
 	} )
@@ -351,7 +507,7 @@ local function buildAppearancePanel()
 	mixer:SetPalette( false )
 
 	function mixer:ValueChanged( color )
-		edited[ selected.key ] = copyColor( color )
+		assignColor( edited[ selected.key ], color )
 	end
 
 	selectField( selected )
