@@ -1,6 +1,6 @@
 # TeraLib — API Reference
 
-Модули: [Core](#core) · [Logger](#logger) · [Lang](#lang) · [Enums](#enums) · [DB](#db) · [PlayerInit](#playerinit) · [Util](#util) · [Draw](#draw) · [VGUI](#vgui)
+Модули: [Core](#core) · [Logger](#logger) · [Lang](#lang) · [Enums](#enums) · [DB](#db) · [Notify](#notify) · [PlayerInit](#playerinit) · [Util](#util) · [Draw](#draw) · [VGUI](#vgui)
 
 ---
 
@@ -94,7 +94,7 @@ end )
 | Параметр | Тип | Описание |
 |---|---|---|
 | `phrase` | `string` | Ключ фразы. Не-строка возвращается как есть |
-| `lang` | `string` \| `Player` | Опциональный код языка (`'ru'`, `'en'`, …). По умолчанию — текущий. На сервере можно передать игрока — язык возьмётся из его `gmod_language` |
+| `lang` | `string` \| `Player` | Опциональный код языка (`'ru'`, `'en'`, …). По умолчанию — текущий. На сервере можно передать игрока — язык возьмётся из его `gmod_language`. Сервер узнаёт язык игрока при подключении: если сменить язык на ходу, до перезахода на сервере останется старый |
 
 **Возвращает:** `string`
 
@@ -109,6 +109,32 @@ end )
 | `lang` | `string` | Код языка (`'ru'`, `'en'`, …) |
 | `keyPhrase` | `string` | Ключ |
 | `phrase` | `string` | Локализованная строка |
+
+---
+
+### `TeraLib.lang.Format( text [, lang] )`
+
+Превращает «текст» в строку. Так описываются все тексты модуля [Notify](#notify).
+
+| Вид `text` | Результат |
+|---|---|
+| `'Phrase.Key'` | `GetPhrase` — перевод ключа |
+| `'Произвольный текст'` | Строка как есть: `GetPhrase` возвращает её, если такого ключа нет |
+| `{ template, args... }` | `template` (ключ или произвольная строка) с подстановкой аргументов |
+
+В шаблоне `{1}`, `{2}`… — позиционные аргументы (элементы таблицы после шаблона), `{name}` — именованные. Строковые аргументы вставляются **как есть** (ник игрока не превратится в перевод совпавшего ключа), таблицы разбираются рекурсивно — так локализуется сам аргумент, остальное проходит через `tostring`. Плейсхолдер без аргумента остаётся в тексте.
+
+```lua
+TeraLib.lang.Add( 'en', 'MyAddon.Killed', '{killer} killed {1} with {2}' )
+TeraLib.lang.Add( 'ru', 'MyAddon.Killed', '{killer} убил {1} из {2}' )
+
+TeraLib.lang.Format( { 'MyAddon.Killed', 'Bob', { 'MyAddon.AR2' }, killer = 'Alice' } )
+-- ru: Alice убил Bob из импульсной винтовки
+```
+
+`lang` — как у `GetPhrase`, на сервере можно передать игрока.
+
+**Возвращает:** `string`
 
 ---
 
@@ -273,6 +299,93 @@ db:Connect()
 
 ---
 
+## Notify
+
+Сообщения в чат и уведомления на экране. Таблица: `TeraLib.notify`. Файл: `lua/teralib/notify.lua` (shared).
+
+Тексты — в формате [`TeraLib.lang.Format`](#teraliblangformat-text--lang): ключ, произвольная строка или таблица с подстановкой. Перевод выполняется **на клиенте получателя**: сервер отправляет ключ и аргументы, и каждый игрок видит сообщение на своём языке.
+
+На сервере у всех функций первым аргументом идёт `target` — кому отправить:
+
+| `target` | Получатели |
+|---|---|
+| `nil` | Все игроки |
+| `Player` | Один игрок |
+| `{ Player, ... }` | Список игроков |
+| `function( ply )` | Игроки, для которых функция вернула `true` |
+
+### `TeraLib.Chat( [target,] ... )`
+
+Сообщение в чат в стиле `chat.AddText`: цвета, тексты и игроки в любом порядке.
+
+```lua
+-- client
+TeraLib.Chat( Color( 255, 80, 80 ), { 'MyAddon.Warn', ply:Nick() }, color_white, ' raw text' )
+
+-- server: only admins
+TeraLib.Chat( function( ply ) return ply:IsAdmin() end, Color( 255, 80, 80 ), 'MyAddon.AdminNote' )
+```
+
+### `TeraLib.Notify( [target,] text [, data] )`
+
+Уведомление на экране.
+
+| Ключ `data` | Тип | Описание |
+|---|---|---|
+| `type` | `number` | `TeraLib.notify.TYPE_GENERIC` (по умолчанию), `TYPE_ERROR`, `TYPE_UNDO`, `TYPE_HINT`, `TYPE_CLEANUP`. Совпадают со стандартными `NOTIFY_*`, которых нет на сервере |
+| `length` | `number` | Время на экране в секундах (по умолчанию `5`). У прогресса — через сколько его убрать |
+| `style` | `number` | `TeraLib.notify.STYLE_GMOD` (по умолчанию) или `STYLE_TERALIB` |
+| `sound` | `string` | Свой звук вместо звука типа или стиля |
+| `progress` | `any` | Id уведомления-прогресса: висит до `TeraLib.notify.Kill` или до `length`. Повторный вызов с тем же id в `STYLE_GMOD` обновляет текст и заполнение на месте, в `STYLE_TERALIB` убирает прежнее уведомление и выдвигает новое |
+| `fraction` | `number` | Заполнение полосы прогресса `0..1`. Без него — бесконечная бегущая полоса |
+| `color` | `Color` | Только `STYLE_TERALIB`: фон |
+| `icon` | `string` \| `IMaterial` | Только `STYLE_TERALIB`: иконка слева |
+| `avatar` | `Player` \| `string` | Только `STYLE_TERALIB`: аватар игрока или SteamID64, если нет `icon` |
+
+```lua
+-- server: everyone, 30 seconds before restart
+TeraLib.Notify( nil, { 'MyAddon.Restart', 30 }, { type = TeraLib.notify.TYPE_HINT } )
+
+-- client: progress
+TeraLib.Notify( 'MyAddon.Loading', { progress = 'MyAddon.Load', fraction = 0.5 } )
+TeraLib.notify.Kill( 'MyAddon.Load' )
+```
+
+| Стиль | Вид |
+|---|---|
+| `STYLE_GMOD` | Стандартное уведомление GMod, звук зависит от типа |
+| `STYLE_TERALIB` | Уведомление TeraLib, см. [`TeraLib.vgui.Notify`](#teralibvguinotify-data---teralibvguiremovenotification-title): выезжает в правом нижнем углу, слева иконка или аватар, внизу полоса — оставшееся время, доля прогресса или бегущая полоса. `type` не влияет. Звук `teralib/notify.mp3` |
+
+### `TeraLib.notify.Kill( [target,] id )`
+
+Убирает уведомление-прогресс с id `id`. Работает для обоих стилей.
+
+### `TeraLib.vgui.Notify( data )` / `TeraLib.vgui.RemoveNotification( title )`
+
+Реализация `STYLE_TERALIB` (только клиент), перенесённая из `client/vgui.lua` старых версий. `TeraLib.Notify` со `STYLE_TERALIB` вызывает её сам: `progress` → `title`, `length` → `delay`, прогресс без `length` → `noTimer`. Напрямую можно вызывать с уже готовым текстом:
+
+| Ключ | Тип | Описание |
+|---|---|---|
+| `text` | `string` | Текст. `{timeleft}` в нём заменяется на число секунд до закрытия (только у уведомлений с таймером, у `noTimer` остаётся как есть) |
+| `title` | `any` | Ключ уведомления: новое с тем же `title` убирает предыдущее, `RemoveNotification( title )` убирает его |
+| `delay` | `number` | Время на экране (по умолчанию `5`), полоса внизу заполняется за это время |
+| `noTimer` | `boolean` | Висит до `RemoveNotification`, внизу бегущая полоса |
+| `fraction` | `number` | Фиксированное заполнение полосы `0..1` |
+| `color` | `Color` | Фон |
+| `icon` | `string` \| `IMaterial` | Иконка слева |
+| `avatar` | `Player` \| `string` | Аватар игрока или SteamID64, если нет `icon` |
+| `sound` | `string` | Свой звук вместо `teralib/notify.mp3` |
+
+`{timeleft}` работает и через `TeraLib.Notify`: `TeraLib.lang.Format` оставляет его нетронутым, так что его можно писать в переводах и отправлять с сервера, например `{ 'Рестарт через {timeleft} сек' }`. Имя `timeleft` зарезервировано — не используйте его как именованный аргумент.
+
+Контейнер стоит у нижнего края экрана (с 75% ширины, шириной 22%) и растёт вверх по мере выезда уведомлений высотой 100 px при 1080p. Анимацией и раскладкой управляет только контейнер, один раз за кадр и целыми пикселями, поэтому стопка не дёргается и между уведомлениями нет зазоров. Регистрируется в `TeraLib.vgui.windows` и пересоздаётся после перезагрузки GUI.
+
+### Net-сообщения
+
+`TeraLib.notify.Chat`, `TeraLib.notify.Notify`, `TeraLib.notify.Kill` — регистрируются модулем.
+
+---
+
 ## Util
 
 Таблица: `TeraLib.util`. Файл: `lua/teralib/client/util.lua` (только клиент).
@@ -400,12 +513,12 @@ TeraLib.vgui.SaveColors( { background = Color( 30, 30, 30 ), accent = Color( 0, 
 
 ### Окно настроек
 
-Создаётся при загрузке GUI. Файл: `lua/teralib/client/ui/settings.lua`. Встроенные вкладки: «О TeraLib» и «Внешний вид» (редактор цветов темы; «Применить» сохраняет цвета и перезагружает GUI). Также доступно из меню «Desktop» (контекстное меню, C).
+Создаётся при загрузке GUI. Файл: `lua/teralib/client/ui/settings.lua`. Встроенные вкладки: «О TeraLib» и «Внешний вид» (редактор цветов темы; «Применить» сохраняет цвета и перезагружает GUI). Справа от колорпикера — живой предпросмотр: кнопки, тумблеры, прокрутка и таблица, нарисованные редактируемыми, ещё не применёнными цветами. В списке тем сначала встроенные, затем пользовательские, без заголовков. Встроенные темы только для чтения: их нельзя сохранить поверх или удалить, а новую тему нельзя назвать именем встроенной — вместо этого показывается уведомление-ошибка. Также доступно из меню «Desktop» (контекстное меню, C).
 
 | Имя | Описание |
 |---|---|
 | `TeraLib.vgui.settings` | Workspace окна настроек |
-| `TeraLib.vgui.settings:AddCategory( name, panel )` | Добавить вкладку |
+| `TeraLib.vgui.settings:AddCategory( name, panel [, icon] )` | Добавить вкладку. `icon` — путь к материалу или `IMaterial` для кнопки вкладки |
 | `TeraLib.vgui.settings:OpenPage( index )` | Открыть вкладку по индексу или названию |
 | `TeraLib.vgui.ShowSettings( [page] )` | Показать окно на вкладке `page` — индекс или название (по умолчанию 1) |
 | `TeraLib.vgui.SettingsWindow()` | Создать новое окно настроек (вызывается автоматически) |
@@ -415,7 +528,7 @@ TeraLib.vgui.SaveColors( { background = Color( 30, 30, 30 ), accent = Color( 0, 
 ```lua
 TeraLib.OnReady( 'vgui', 'MyAddon.Settings', function()
 	local panel = vgui.Create( 'DPanel' )
-	TeraLib.vgui.settings:AddCategory( 'My addon', panel )
+	TeraLib.vgui.settings:AddCategory( 'My addon', panel, 'icon16/plugin.png' )
 end )
 ```
 
@@ -511,6 +624,7 @@ end )
 | `fractionOnHover` | `boolean` | Анимировать fraction при наведении |
 | `type` | `number` | `1` — заливка fraction, `>1` — контурная fraction |
 | `think` | `function(self)` | Кастомный `Think` |
+| `icon` | `string` \| `IMaterial` | Квадратная иконка слева (70% высоты кнопки), текст сдвигается вправо на высоту кнопки |
 
 #### Стили анимации `fractionType`
 
@@ -525,6 +639,10 @@ end )
 #### `SetEnabled( enable: boolean )`
 
 Включает или отключает кнопку. При отключении клик блокируется, цвета затемняются; при включении восстанавливаются исходные цвет и обработчик клика.
+
+#### `SetIcon( icon )`
+
+Устанавливает иконку: путь к материалу (`'icon16/cog.png'`) или `IMaterial`. `nil` убирает иконку и сдвиг текста.
 
 ---
 
@@ -713,6 +831,8 @@ TeraLib.vgui.StyleScrollbar( myScrollPanel:GetVBar() )
 | `size` | `{x, y}` | Явный размер контента |
 | `list` | `number` | Явная ширина бокового списка (наивысший приоритет) |
 | `percent` | `number` | Ширина бокового списка как доля от общей ширины (применяется если `list` не задан) |
+
+Без `list` и `percent` ширина списка подстраивается под самую длинную кнопку вкладки: текст, иконка и отступы, но не меньше 120 px при 1080p. Если кнопки не помещаются по высоте, добавляется ширина полосы прокрутки. Пересчитывается при каждом `SetSheets` и `AddSheets`, так что вкладки из других аддонов тоже не обрежутся.
 | `listPos` | `number` | Сторона списка (`LEFT` или `RIGHT`) |
 | `buttonSize` | `number` | Высота кнопок в списке |
 | `color` | `Color` | Фон главной панели |
@@ -726,7 +846,7 @@ TeraLib.vgui.StyleScrollbar( myScrollPanel:GetVBar() )
 
 ```lua
 sheet:SetSheets( {
-	{ text = 'Вкладка 1', tab = panel1 },
+	{ text = 'Вкладка 1', tab = panel1, icon = 'icon16/cog.png' },
 	{ text = 'Вкладка 2', tab = panel2 },
 	defaultTab = 1
 } )
@@ -734,7 +854,7 @@ sheet:SetSheets( {
 
 `buttons.defaultTab` — индекс или текст вкладки, открываемой по умолчанию.
 
-Элемент массива: `text`, `tab`, необязательный `DoClick` — собственный обработчик клика вместо стандартного переключения вкладки.
+Элемент массива: `text`, `tab`, необязательные `icon` — иконка кнопки вкладки (как `icon` у `TeraLibColorableButton`) и `DoClick` — собственный обработчик клика вместо стандартного переключения вкладки.
 
 #### `AddSheets( buttons )`
 
@@ -819,14 +939,3 @@ sheet:SetSheets( {
 | `font` | `string` | Шрифт подписи и кнопки |
 
 ---
-
-### Notify / RemoveNotification
-
-> **В разработке.** Сейчас `Notify` только проигрывает звук уведомления (`TeraLib/notify.mp3`), визуального уведомления нет.
-
-```lua
-TeraLib.vgui.Notify( data )
-TeraLib.vgui.RemoveNotification( index )
-```
-
-`RemoveNotification( index )` удаляет запись из `TeraLib.vgui.notifications` по индексу или имени.
