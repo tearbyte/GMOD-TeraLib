@@ -37,7 +37,7 @@ TeraLib.vgui.DEFAULT_FONT = 'TeraLibResizableFont'
 TeraLib.vgui.THEME_STYLE_KEYS = STYLE_KEYS
 
 surface.CreateFont( TeraLib.vgui.DEFAULT_FONT, {
-	font = 'Roboto-Bold',
+	font = 'Tahoma',
 	size = TeraLib.util.ScrH( FONT_SIZE_BASE ),
 	weight = FONT_WEIGHT
 } )
