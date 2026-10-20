@@ -14,6 +14,18 @@ local ABOUT_ICON = 'icon16/information.png'
 local APPEARANCE_ICON = 'icon16/palette.png'
 local PREVIEW_WIDTH = 320
 local PREVIEW_CARD_ROWS = 4
+local PREVIEW_FILL_ROWS = 2 -- Progress bar and running stripe
+local PREVIEW_PROGRESS_SPEED = 0.25 -- Progress loops per second
+local STYLE_SWITCH_TYPE = 5 -- Round knob
+
+-- Indexed by TeraLib.notify.LAYOUT_*
+local NOTIFY_LAYOUT_PHRASES = {
+	'TeraLib.NotifyLayout.Bottom',
+	'TeraLib.NotifyLayout.Side',
+	'TeraLib.NotifyLayout.Center',
+}
+local FRACTION_FILL = 1
+local FRACTION_STRIPE = 5
 local PREVIEW_SCROLL_HEIGHT = 130
 local PREVIEW_SCROLL_ROWS = 8
 local PREVIEW_LIST_ROWS = 15
@@ -32,6 +44,11 @@ local COLOR_FIELDS = {
 	{ key = 'scrollGrip', phrase = 'TeraLib.Color.ScrollGrip', alpha = true },
 	{ key = 'switchOn', phrase = 'TeraLib.Color.SwitchOn' },
 	{ key = 'switchOff', phrase = 'TeraLib.Color.SwitchOff' },
+	-- Shown in the notifications section of the list
+	{ key = 'notifyError', phrase = 'TeraLib.Color.NotifyError', notify = true },
+	{ key = 'notifyHint', phrase = 'TeraLib.Color.NotifyHint', notify = true },
+	{ key = 'notifyUndo', phrase = 'TeraLib.Color.NotifyUndo', notify = true },
+	{ key = 'notifyCleanup', phrase = 'TeraLib.Color.NotifyCleanup', notify = true },
 }
 
 local function copyColor( color )
@@ -51,12 +68,18 @@ end
 ]]--
 local function copyTheme( source )
 
-	local colors = {}
+	local app = TeraLib.vgui.appearance
+	local theme = {}
+
 	for _, field in ipairs( COLOR_FIELDS ) do
-		colors[ field.key ] = copyColor( source[ field.key ] or TeraLib.vgui.appearance[ field.key ] )
+		theme[ field.key ] = copyColor( source[ field.key ] or app[ field.key ] )
 	end
 
-	return colors
+	for _, key in ipairs( TeraLib.vgui.THEME_STYLE_KEYS ) do
+		theme[ key ] = source[ key ] or app[ key ]
+	end
+
+	return theme
 
 end
 
@@ -178,6 +201,7 @@ local function buildPreview( parent, colors )
 	local rowHeight = TeraLib.util.ScrH( ROW_HEIGHT )
 	local rowSize = { x = 0, y = rowHeight }
 	local switches = {}
+	local buttons = {}
 
 	local preview = vgui.Create( 'DPanel', parent )
 	preview:Dock( RIGHT )
@@ -209,9 +233,14 @@ local function buildPreview( parent, colors )
 			fractionColor = colors.accent,
 			selectColor = colors.active,
 			fractionOnHover = true,
+			fillStyle = colors.fillStyle,
+			buttonStyle = colors.buttonStyle,
 		}
 		if extra then table.Merge( data, extra ) end
-		return TeraLib.vgui.ColorableButton( data )
+
+		local button = TeraLib.vgui.ColorableButton( data )
+		buttons[ #buttons + 1 ] = button
+		return button
 
 	end
 
@@ -251,6 +280,24 @@ local function buildPreview( parent, colors )
 			} )
 		end
 	end
+
+	local fillCard = vgui.Create( 'DPanel', preview )
+	fillCard:Dock( TOP )
+	fillCard:DockMargin( 0, pad, 0, 0 )
+	fillCard:DockPadding( pad, pad, pad, 0 )
+	fillCard:SetTall( ( rowHeight + pad ) * PREVIEW_FILL_ROWS + pad )
+
+	function fillCard:Paint( w, h )
+		draw.RoundedBox( 0, 0, 0, w, h, colors.surface )
+	end
+
+	previewButton( fillCard, 'TeraLib.FillBlocks', {
+		text = '',
+		fractionOnHover = false,
+		fractionType = FRACTION_FILL,
+		think = function( s ) s.fraction = ( RealTime() * PREVIEW_PROGRESS_SPEED ) % 1 end,
+	} )
+	previewButton( fillCard, 'TeraLib.FillBlocks', { text = '', fractionOnHover = false, fractionType = FRACTION_STRIPE } )
 
 	local scroll = TeraLib.vgui.ScrollPanel( {
 		parent = preview,
@@ -298,6 +345,14 @@ local function buildPreview( parent, colors )
 		grip = colors.scrollGrip,
 	} )
 
+	-- Called by the style switches in the color list, the preview buttons switch right away
+	function preview:applyStyles()
+		for _, button in ipairs( buttons ) do
+			button.fillStyle = colors.fillStyle
+			button.buttonStyle = colors.buttonStyle
+		end
+	end
+
 	return preview
 
 end
@@ -318,7 +373,7 @@ local function buildAppearancePanel()
 	local edited = copyTheme( app )
 	local selected = COLOR_FIELDS[ 1 ]
 	local rows = {}
-	local combo, title, mixer
+	local combo, title, mixer, preview, fillSwitch, outlineSwitch, layoutCombo
 
 	local panel = vgui.Create( 'DPanel' )
 
@@ -342,9 +397,19 @@ local function buildAppearancePanel()
 		if not theme then return false end
 
 		local source = copyTheme( theme )
-		for key, color in pairs( source ) do
-			assignColor( edited[ key ], color )
+		for _, field in ipairs( COLOR_FIELDS ) do
+			assignColor( edited[ field.key ], source[ field.key ] )
 		end
+
+		for _, key in ipairs( TeraLib.vgui.THEME_STYLE_KEYS ) do
+			edited[ key ] = source[ key ]
+		end
+
+		-- Setting active directly doesn't call OnToggle, so the preview is updated here
+		fillSwitch.active = edited.fillStyle == FILL_BLOCKS
+		outlineSwitch.active = edited.buttonStyle == TRANSPARENT
+		layoutCombo:ChooseOptionID( edited.notifyLayout )
+		preview:applyStyles()
 
 		selectField( selected )
 		return true
@@ -449,7 +514,20 @@ local function buildAppearancePanel()
 
 	local list = TeraLib.vgui.ScrollPanel( { parent = body, dock = LEFT, size = { x = TeraLib.util.ScrW( COLOR_LIST_WIDTH ), y = 0 } } )
 
-	for _, field in ipairs( COLOR_FIELDS ) do
+	-- Section header of the list, the first one has no gap above
+	local function sectionHeader( phrase, first )
+		list:AddItem( TeraLib.vgui.Label( {
+			parent = list,
+			dock = TOP,
+			size = { x = 0, y = rowHeight },
+			dockMargin = { pad, first and 0 or pad, 0, rowGap },
+			text = TeraLib.lang.GetPhrase( phrase ),
+		} ) )
+	end
+
+	-- Row of a theme color: the swatch of the edited color and the name, a click opens it in the mixer
+	local function colorRow( field )
+
 		local row = TeraLib.vgui.ColorableButton( {
 			parent = list,
 			dock = TOP,
@@ -475,9 +553,93 @@ local function buildAppearancePanel()
 			surface.SetDrawColor( swatchOutline )
 			surface.DrawOutlinedRect( 0, 0, w, h )
 		end
+
 	end
 
-	buildPreview( body, edited )
+	sectionHeader( 'TeraLib.Section.Colors', true )
+
+	for _, field in ipairs( COLOR_FIELDS ) do
+		if field.notify then continue end
+		colorRow( field )
+	end
+
+	--[[
+		Style row: looks like the color rows, with a switch in place of the swatch. Applied with the colors.
+		@param phrase string
+		@param active boolean
+		@param onToggle function( active ) - updates the edited styles
+	]]--
+	local function styleRow( phrase, active, onToggle )
+
+		local row = TeraLib.vgui.ColorableButton( {
+			parent = list,
+			dock = TOP,
+			size = { x = 0, y = rowHeight },
+			dockMargin = { 0, 0, 0, rowGap },
+			text = TeraLib.lang.GetPhrase( phrase ),
+			alignment = ALIGNMENT_LEFT,
+		} )
+		list:AddItem( row )
+
+		local switch = TeraLib.vgui.Switch( {
+			parent = row,
+			dock = LEFT,
+			dockMargin = { swatchPadding, swatchPadding, 0, swatchPadding },
+			type = STYLE_SWITCH_TYPE,
+			height = rowHeight - swatchPadding * 2,
+			active = active,
+			OnToggle = function( _, state )
+				onToggle( state )
+				preview:applyStyles()
+			end,
+		} )
+
+		-- The whole row toggles it, without the row's own click sound on top of the switch one
+		switch:SetMouseInputEnabled( false )
+		row.DoClick = function() switch:DoClick() end
+		row:SetTextInset( switch:GetWide() + swatchPadding + pad, 0 )
+
+		return switch
+
+	end
+
+	sectionHeader( 'TeraLib.Section.Buttons' )
+
+	fillSwitch = styleRow( 'TeraLib.FillBlocks', edited.fillStyle == FILL_BLOCKS, function( active )
+		edited.fillStyle = active and FILL_BLOCKS or FILL_SOLID
+	end )
+
+	outlineSwitch = styleRow( 'TeraLib.ButtonsOutlined', edited.buttonStyle == TRANSPARENT, function( active )
+		edited.buttonStyle = active and TRANSPARENT or BASIC
+	end )
+
+	sectionHeader( 'TeraLib.Section.Notifications' )
+
+	-- Notification layout, applied with the colors: the GUI reload recreates the notification container
+	local layouts = {}
+	for i, phrase in ipairs( NOTIFY_LAYOUT_PHRASES ) do
+		layouts[ i ] = { name = TeraLib.lang.GetPhrase( phrase ), data = i }
+	end
+
+	layoutCombo = TeraLib.vgui.ComboBox( {
+		parent = list,
+		dock = TOP,
+		size = { x = 0, y = rowHeight },
+		dockMargin = { 0, 0, 0, rowGap },
+		-- Keep the LAYOUT_* order instead of the alphabetical one
+		sort = false,
+		options = layouts,
+	} )
+	layoutCombo:ChooseOptionID( edited.notifyLayout )
+	layoutCombo.OnSelect = function( _, _, _, layout ) edited.notifyLayout = layout end
+	list:AddItem( layoutCombo )
+
+	for _, field in ipairs( COLOR_FIELDS ) do
+		if not field.notify then continue end
+		colorRow( field )
+	end
+
+	preview = buildPreview( body, edited )
 
 	local editor = vgui.Create( 'DPanel', body )
 	editor:Dock( FILL )
