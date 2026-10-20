@@ -37,6 +37,11 @@ local CLICK_SOUND = 'Weapon_AR2.Empty'
 local ICON_SIZE_RATIO = 0.7
 local ICON_MATERIAL_FLAGS = 'smooth mips'
 
+-- Windows XP style blocks, relative to the button height
+local BLOCK_WIDTH_RATIO = 0.6
+local BLOCK_GAP_RATIO = 0.2
+local BLOCK_PADDING_RATIO = 0.15
+
 -- Not self.BaseClass: TeraLibSwitch inherits this panel, so BaseClass would point back here
 local DLABEL = baseclass.Get( 'DLabel' )
 
@@ -75,11 +80,74 @@ local function advanceStripe( self )
 	self.fraction = ( self.fraction + FrameTime() * STRIPE_SPEED ) % STRIPE_PERIOD
 end
 
+local function isBlockFill( self )
+	return ( self.fillStyle or TeraLib.vgui.appearance.fillStyle ) == FILL_BLOCKS
+end
+
+--[[
+	Block grid for the button height. The row is centered, so the space left over is split evenly.
+	@param inset number - horizontal inset, the vertical padding if omitted. 0 for the dashed outline edges
+	@return number, number, number, number, number - start x, vertical padding, block width, step, count of blocks
+]]--
+local function blockLayout( w, h, inset )
+
+	local padding = math.max( 1, math.floor( h * BLOCK_PADDING_RATIO ) )
+	local width = math.max( 2, math.floor( h * BLOCK_WIDTH_RATIO ) )
+	local gap = math.max( 1, math.floor( h * BLOCK_GAP_RATIO ) )
+	local step = width + gap
+	-- The last block has no gap after it
+	local count = math.floor( ( w - ( inset or padding ) * 2 + gap ) / step )
+	local startX = math.floor( ( w - ( count * step - gap ) ) * HALF )
+
+	return startX, padding, width, step, count
+
+end
+
+-- Index range of a fill: grows a whole block at a time, any progress shows at least one block
+local function fillRange( count, fraction )
+	return 0, math.min( math.ceil( count * fraction ), count ) - 1
+end
+
+-- Index range of the XP marquee: the blocks under the running stripe, snapped to the grid
+local function marqueeRange( startX, step, count, x, length )
+	return math.max( math.ceil( ( x - startX ) / step ), 0 ), math.min( math.floor( ( x + length - startX ) / step ), count - 1 )
+end
+
+-- The color is already set by Paint, DrawRect is cheaper than RoundedBox per block
+local function drawBlocks( startX, padding, width, step, first, last, h )
+
+	local height = h - padding * 2
+	for i = first, last do
+		surface.DrawRect( startX + i * step, padding, width, height )
+	end
+
+end
+
+-- Dashed outline: one pixel dashes on the top and bottom edges
+local function drawDashes( startX, width, step, first, last, h )
+
+	for i = first, last do
+		local x = startX + i * step
+		surface.DrawRect( x, 0, width, 1 )
+		surface.DrawRect( x, h - 1, width, 1 )
+	end
+
+end
+
 -- Fraction animation types (filled)
 local BUTTON_PAINTS = {
 	-- 1: Left to right
 	function( self, w, h )
+
+		if isBlockFill( self ) then
+			local startX, padding, width, step, count = blockLayout( w, h )
+			local first, last = fillRange( count, self.fraction )
+			drawBlocks( startX, padding, width, step, first, last, h )
+			return
+		end
+
 		draw.RoundedBox( 0, 0, 0, w * self.fraction, h, self.fractionColor )
+
 	end,
 	-- 2: Sides to center
 	function( self, w, h )
@@ -102,7 +170,15 @@ local BUTTON_PAINTS = {
 	-- 5: Running stripe
 	function( self, w, h )
 
-		draw.RoundedBox( 0, w * self.fraction - w * HALF, 0, w * STRIPE_WIDTH, h, self.fractionColor )
+		local x = w * self.fraction - w * HALF
+		if isBlockFill( self ) then
+			local startX, padding, width, step, count = blockLayout( w, h )
+			local first, last = marqueeRange( startX, step, count, x, w * STRIPE_WIDTH )
+			drawBlocks( startX, padding, width, step, first, last, h )
+		else
+			draw.RoundedBox( 0, x, 0, w * STRIPE_WIDTH, h, self.fractionColor )
+		end
+
 		advanceStripe( self )
 
 	end
@@ -113,8 +189,15 @@ local BUTTON_TRANSPARENT_PAINTS = {
 	-- 1: Left to right
 	function( self, w, h )
 
-		surface.DrawLine( 0, 0, w * self.fraction, 0 )
-		surface.DrawLine( 0, h - 1, w * self.fraction, h - 1 )
+		if isBlockFill( self ) then
+			local startX, _, width, step, count = blockLayout( w, h, 0 )
+			local first, last = fillRange( count, self.fraction )
+			drawDashes( startX, width, step, first, last, h )
+		else
+			surface.DrawLine( 0, 0, w * self.fraction, 0 )
+			surface.DrawLine( 0, h - 1, w * self.fraction, h - 1 )
+		end
+
 		if self.fraction ~= 0 then surface.DrawLine( 0, 0, 0, h ) end
 		if self.fraction == 1 then surface.DrawLine( w - 1, 0, w - 1, h ) end
 
@@ -156,18 +239,24 @@ local BUTTON_TRANSPARENT_PAINTS = {
 	function( self, w, h )
 
 		local x = w * self.fraction - w * HALF
-		local x2 = x + w * STRIPE_WIDTH
-		surface.DrawLine( x, 0, x2, 0 )
-		surface.DrawLine( x, h - 1, x2, h - 1 )
+		local length = w * STRIPE_WIDTH
+
+		if isBlockFill( self ) then
+			local startX, _, width, step, count = blockLayout( w, h, 0 )
+			local first, last = marqueeRange( startX, step, count, x, length )
+			drawDashes( startX, width, step, first, last, h )
+		else
+			surface.DrawLine( x, 0, x + length, 0 )
+			surface.DrawLine( x, h - 1, x + length, h - 1 )
+		end
+
 		advanceStripe( self )
 
 	end,
 }
 
 --[[
-	Initialize default state, color set and clear all paint hooks. Final
-	hooks (basicPaint, hoverPaint, selectionPaint, fractionPaint) are
-	assigned by SetupFromData based on the requested type.
+	Initialize default state and colors. The drawing type is resolved in Paint.
 ]]--
 function PANEL:Init()
 
@@ -185,15 +274,8 @@ function PANEL:Init()
 	self.fractionColor = TeraLib.vgui.appearance.accent
 	self.selectionColor = TeraLib.vgui.appearance.active
 
-	-- Drawing functions (set in SetupFromData)
-	self.hoverPaint = nil
-	self.basicPaint = nil
-	self.selectionPaint = nil
-	self.fractionPaint = nil
-
 	self.fractionOnHover = false
 	self.fractionType = nil
-	self.noBgColor = false
 
 end
 
@@ -213,12 +295,15 @@ end
 		- selectColor: Color - color for the 'select' overlay state
 		- DoClick: function(self) - called on click (sound is played automatically)
 		- disable: boolean - if true, button is disabled and visually darkened
-		- noBgColor: boolean - use the outlined drawing type
+		- noBgColor: boolean - true outlined, false filled, the button style of the theme if omitted
+		- buttonStyle: number - BASIC or TRANSPARENT, overrides the theme button style when noBgColor is omitted
 		- fractionType: number 1..5 - animation style for the fraction overlay
 		- fractionOnHover: boolean - animate fraction in/out based on hover
-		- type: number - 1 filled, >1 outlined fraction draw
+		- type: number - 1 filled, >1 outlined fraction draw, follows the button style if omitted
 		- think: function(self) - custom Think hook
 		- icon: string|IMaterial - square icon on the left side, the text is shifted past it
+		- fillStyle: number - FILL_SOLID or FILL_BLOCKS for fraction types 1 and 5, the theme style if omitted.
+		  Outlined buttons get dashed edges on the same grid instead of blocks
 ]]--
 function PANEL:SetupFromData( data )
 
@@ -244,7 +329,9 @@ function PANEL:SetupFromData( data )
 
 	if data.disable then self:SetEnabled( not data.disable ) end
 
-	self.noBgColor = data.noBgColor or false
+	-- nil follows the button style of the theme, so the user's choice applies to every button not set explicitly
+	self.noBgColor = data.noBgColor
+	self.fractionDrawType = data.type
 	self.fractionType = data.fractionType
 	self.fractionOnHover = data.fractionOnHover or false
 
@@ -253,19 +340,11 @@ function PANEL:SetupFromData( data )
 		self.fractionType = DEFAULT_FRACTION_TYPE
 	end
 
-	local buttonType = BUTTON_TYPES[ self.noBgColor and TYPE_OUTLINED or TYPE_FILLED ]
-	self.hoverPaint = buttonType.hover
-	self.basicPaint = buttonType.paint
-	self.selectionPaint = buttonType.selection
-
-	-- Choose fraction animation type: outlined for type > 1, filled otherwise
-	if self.fractionType then
-		local paints = ( data.type and data.type > TYPE_FILLED ) and BUTTON_TRANSPARENT_PAINTS or BUTTON_PAINTS
-		self.fractionPaint = paints[ self.fractionType ]
-	end
 
 	if data.think then self.customThink = data.think end
 	if data.icon then self:SetIcon( data.icon ) end
+	if data.fillStyle then self.fillStyle = data.fillStyle end
+	if data.buttonStyle then self.buttonStyle = data.buttonStyle end
 
 end
 
@@ -381,24 +460,39 @@ end
 ]]--
 function PANEL:Paint( w, h )
 
-	local hover = self:IsHovered()
+	-- Resolved every frame, so a theme or preview style change shows without recreating the button
+	local outlined = self:isOutlined()
+	local buttonType = BUTTON_TYPES[ outlined and TYPE_OUTLINED or TYPE_FILLED ]
 
-	if hover then
+	if self:IsHovered() then
 		surface.SetDrawColor( self.hoverColor )
-		self:hoverPaint( w, h )
+		buttonType.hover( self, w, h )
 	else
 		surface.SetDrawColor( self.color )
-		self:basicPaint( w, h )
+		buttonType.paint( self, w, h )
 	end
 
 	if self.select then
 		surface.SetDrawColor( self.selectionColor )
-		self:selectionPaint( w, h )
+		buttonType.selection( self, w, h )
 	end
 
-	if not ( self.fractionType and self.fractionPaint ) then return end
+	if not self.fractionType then return end
+
+	local outlinedFraction = outlined
+	if self.fractionDrawType then outlinedFraction = self.fractionDrawType > TYPE_FILLED end
+
 	surface.SetDrawColor( self.fractionColor )
-	self:fractionPaint( w, h )
+	local paints = outlinedFraction and BUTTON_TRANSPARENT_PAINTS or BUTTON_PAINTS
+	paints[ self.fractionType ]( self, w, h )
+
+end
+
+-- Explicit noBgColor wins, then the button's own buttonStyle, then the theme
+function PANEL:isOutlined()
+
+	if self.noBgColor ~= nil then return self.noBgColor end
+	return ( self.buttonStyle or TeraLib.vgui.appearance.buttonStyle ) == TRANSPARENT
 
 end
 

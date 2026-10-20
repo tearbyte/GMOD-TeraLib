@@ -23,4 +23,8 @@ if CLIENT then
 	SQUARE = 2
 	ROUND = 3
 
+	-- Fraction fill styles
+	FILL_SOLID = 1
+	FILL_BLOCKS = 2
+
 end
