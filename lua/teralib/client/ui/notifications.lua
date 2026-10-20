@@ -25,6 +25,7 @@ local AVATAR_SIZE = 128
 local FRACTION_FILL = 1
 local FRACTION_STRIPE = 5
 local SOUND = 'teralib/notify.mp3'
+local TIME_LEFT = '{timeleft}' -- Replaced with the seconds left in timed notifications
 
 TeraLib.vgui.notifications = {} -- [ title ] = notification panel
 
@@ -45,6 +46,7 @@ function CONTAINER:Think()
 			panel:Retract()
 		end
 
+		if panel.textTemplate then panel:updateTimeLeft( now ) end
 
 		panel.height = math.Approach( panel.height, panel.retracting and 0 or self.notifyHeight, step )
 
@@ -112,6 +114,21 @@ function NOTIFICATION:Retract()
 
 end
 
+--[[
+	Put the seconds left into the text. SetText relayouts the wrapped label,
+	so the text is only changed when the whole number of seconds changes.
+	@param now number - CurTime()
+]]--
+function NOTIFICATION:updateTimeLeft( now )
+
+	local seconds = math.max( math.ceil( self.endTime - now ), 0 )
+	if seconds == self.shownSeconds then return end
+
+	self.shownSeconds = seconds
+	self.label:SetText( string.Replace( self.textTemplate, TIME_LEFT, tostring( seconds ) ) )
+
+end
+
 vgui.Register( 'TeraLibNotification', NOTIFICATION, 'DPanel' )
 
 --[[
@@ -156,7 +173,7 @@ end
 --[[
 	Show a styled notification. TeraLib.Notify with STYLE_TERALIB calls it with the resolved text.
 	@param data table - parameters
-		- text: string - notification text
+		- text: string - notification text, {timeleft} shows the seconds left in timed notifications
 		- title: any - key of the notification, a new one with the same title retracts the previous one
 		- delay: number - seconds on screen, 5 by default
 		- noTimer: boolean - stay until RemoveNotification with a running stripe instead of the timer
@@ -220,6 +237,11 @@ function TeraLib.vgui.Notify( data )
 		alignment = TEXT_ALIGNMENT,
 	} )
 	label:SetWrap( true )
+
+	if not ( panel.endTime and string.find( data.text, TIME_LEFT, 1, true ) ) then return end
+	panel.textTemplate = data.text
+	panel.label = label
+	panel:updateTimeLeft( CurTime() )
 
 end
 
