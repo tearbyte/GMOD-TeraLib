@@ -129,6 +129,43 @@ function NOTIFICATION:updateTimeLeft( now )
 
 end
 
+-- The timer bar fills up while the notification is shown. Shared by all bars instead of a closure per notification
+local function barTimerThink( bar )
+
+	local panel = bar.notification
+	bar.fraction = 1 - ( panel.endTime - CurTime() ) / panel.delay
+
+end
+
+--[[
+	Apply the text, timer, bar and background. Used on creation and when a notification
+	with the same title is still shown, so it is updated in place without a new slide.
+	@param data table - see TeraLib.vgui.Notify
+]]--
+function NOTIFICATION:applyData( data )
+
+	self.content:SetBackgroundColor( data.color or TeraLib.vgui.appearance.background )
+
+	self.delay = data.delay or DEFAULT_DELAY
+	self.endTime = not data.noTimer and CurTime() + self.delay or nil
+
+	local bar = self.bar
+	bar:SetupFromData( { fractionType = ( data.noTimer and not data.fraction ) and FRACTION_STRIPE or FRACTION_FILL } )
+	bar.customThink = ( self.endTime and not data.fraction ) and barTimerThink or nil
+	bar.fraction = data.fraction or 0
+
+	self.shownSeconds = nil
+	self.textTemplate = ( self.endTime and string.find( data.text, TIME_LEFT, 1, true ) ) and data.text or nil
+
+	if self.textTemplate then
+		self:updateTimeLeft( CurTime() )
+		return
+	end
+
+	self.label:SetText( data.text )
+
+end
+
 vgui.Register( 'TeraLibNotification', NOTIFICATION, 'DPanel' )
 
 --[[
@@ -174,7 +211,8 @@ end
 	Show a styled notification. TeraLib.Notify with STYLE_TERALIB calls it with the resolved text.
 	@param data table - parameters
 		- text: string - notification text, {timeleft} shows the seconds left in timed notifications
-		- title: any - key of the notification, a new one with the same title retracts the previous one
+		- title: any - key of the notification. While one with the same title is shown, it is updated
+		  in place: text, timer, bar and background, the icon and avatar stay
 		- delay: number - seconds on screen, 5 by default
 		- noTimer: boolean - stay until RemoveNotification with a running stripe instead of the timer
 		- fraction: number - fixed bar fill 0..1 instead of the timer or stripe
@@ -184,6 +222,13 @@ end
 		- sound: string - overrides the TeraLib sound
 ]]--
 function TeraLib.vgui.Notify( data )
+
+	-- A retracting notification is already out of the registry, so a new one slides in instead
+	local existing = data.title ~= nil and TeraLib.vgui.notifications[ data.title ]
+	if IsValid( existing ) then
+		existing:applyData( data )
+		return
+	end
 
 	surface.PlaySound( data.sound or SOUND )
 
@@ -203,45 +248,27 @@ function TeraLib.vgui.Notify( data )
 	panel.content = content
 
 	if data.title ~= nil then
-		local previous = TeraLib.vgui.notifications[ data.title ]
-		if IsValid( previous ) then previous:Retract() end
-
 		panel.title = data.title
 		TeraLib.vgui.notifications[ data.title ] = panel
 	end
 
-	local delay = data.delay or DEFAULT_DELAY
-	if not data.noTimer then panel.endTime = CurTime() + delay end
-
-	local bar = TeraLib.vgui.ColorableButton( {
-		parent = content,
-		dock = BOTTOM,
-		fractionType = ( data.noTimer and not data.fraction ) and FRACTION_STRIPE or FRACTION_FILL,
-		-- The timer bar fills up while the notification is shown
-		think = ( panel.endTime and not data.fraction ) and function( s )
-			s.fraction = 1 - ( panel.endTime - CurTime() ) / delay
-		end or nil,
-	} )
-	bar.fraction = data.fraction or 0
+	panel.bar = TeraLib.vgui.ColorableButton( { parent = content, dock = BOTTOM } )
+	panel.bar.notification = panel
 
 	if data.icon or data.avatar then
 		addIcon( content, data )
 	end
 
 	local margin = TeraLib.util.ScrW( CONTENT_MARGIN )
-	local label = TeraLib.vgui.Label( {
+	panel.label = TeraLib.vgui.Label( {
 		parent = content,
-		text = data.text,
 		dock = FILL,
 		dockMargin = { margin, margin, margin, margin },
 		alignment = TEXT_ALIGNMENT,
 	} )
-	label:SetWrap( true )
+	panel.label:SetWrap( true )
 
-	if not ( panel.endTime and string.find( data.text, TIME_LEFT, 1, true ) ) then return end
-	panel.textTemplate = data.text
-	panel.label = label
-	panel:updateTimeLeft( CurTime() )
+	panel:applyData( data )
 
 end
 
