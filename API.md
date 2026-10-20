@@ -472,7 +472,7 @@ end
 
 Файлы: `lua/teralib/client/vgui.lua`, `lua/teralib/client/vgui/`.
 
-Шрифт по умолчанию: `TeraLib.vgui.DEFAULT_FONT` = `'TeraLibResizableFont'` (Tahoma, 18px относительно 1080p).
+Шрифт по умолчанию: `TeraLib.vgui.DEFAULT_FONT` = `'TeraLibResizableFont'` (системный Arial, на Linux — совместимый по размерам Liberation Sans; 18px относительно 1080p; `extended` включён для кириллицы).
 
 ---
 

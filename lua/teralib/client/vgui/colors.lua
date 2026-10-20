@@ -1,7 +1,10 @@
 
 local SETTINGS_FILE = 'teralib_settings.json'
 local FONT_SIZE_BASE = 18
-local FONT_WEIGHT = 5000
+local FONT_WEIGHT = 700
+-- A system font: on Linux fontconfig maps Arial to the metric-compatible Liberation Sans.
+-- Bundled TTF fonts are avoided, the Linux client only draws their glyphs up to 0xFF, so Cyrillic fell back to another font
+local FONT_NAME = 'Arial'
 
 local THEME_KEYS = {
 	'background',
@@ -37,9 +40,11 @@ TeraLib.vgui.DEFAULT_FONT = 'TeraLibResizableFont'
 TeraLib.vgui.THEME_STYLE_KEYS = STYLE_KEYS
 
 surface.CreateFont( TeraLib.vgui.DEFAULT_FONT, {
-	font = 'Tahoma',
+	font = FONT_NAME,
 	size = TeraLib.util.ScrH( FONT_SIZE_BASE ),
-	weight = FONT_WEIGHT
+	weight = FONT_WEIGHT,
+	-- Glyphs outside Latin-1, Cyrillic included, otherwise Windows draws them with a fallback font
+	extended = true,
 } )
 
 -- Built-in preset: Sublime Text 3, also used as the default theme
