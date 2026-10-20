@@ -15,6 +15,17 @@ local THEME_KEYS = {
 	'scrollGrip',
 	'switchOn',
 	'switchOff',
+	'notifyError',
+	'notifyHint',
+	'notifyUndo',
+	'notifyCleanup',
+}
+
+-- Non-color theme settings, saved and loaded together with the colors
+local STYLE_KEYS = {
+	'fillStyle',
+	'buttonStyle',
+	'notifyLayout',
 }
 
 TeraLib.vgui = TeraLib.vgui or {}
@@ -23,6 +34,7 @@ TeraLib.vgui.appearance.presetData = TeraLib.vgui.appearance.presetData or { pre
 TeraLib.vgui.appearance.basicPresetData = {}
 TeraLib.vgui.windows = TeraLib.vgui.windows or {}
 TeraLib.vgui.DEFAULT_FONT = 'TeraLibResizableFont'
+TeraLib.vgui.THEME_STYLE_KEYS = STYLE_KEYS
 
 surface.CreateFont( TeraLib.vgui.DEFAULT_FONT, {
 	font = 'Roboto-Bold',
@@ -43,7 +55,14 @@ local presetSublime = {
 	scrollTrack = Color( 58, 66, 75, 150 ),
 	scrollGrip = Color( 80, 87, 86, 150 ),
 	switchOn = Color( 7, 190, 232 ),
-	switchOff = Color( 33, 41, 50 )
+	switchOff = Color( 33, 41, 50 ),
+	notifyError = Color( 220, 70, 70 ),
+	notifyHint = Color( 70, 150, 230 ),
+	notifyUndo = Color( 230, 170, 50 ),
+	notifyCleanup = Color( 150, 150, 150 ),
+	fillStyle = FILL_BLOCKS,
+	buttonStyle = BASIC,
+	notifyLayout = TeraLib.notify.LAYOUT_CENTER,
 }
 
 --[[
@@ -58,6 +77,11 @@ local function saveColors( colors )
 	app.presetData.cur = { anim = app.anim }
 
 	for _, key in ipairs( THEME_KEYS ) do
+		app[ key ] = colors[ key ] or app[ key ]
+		app.presetData.cur[ key ] = app[ key ]
+	end
+
+	for _, key in ipairs( STYLE_KEYS ) do
 		app[ key ] = colors[ key ] or app[ key ]
 		app.presetData.cur[ key ] = app[ key ]
 	end
@@ -80,6 +104,11 @@ local function reloadColors()
 	end
 	app.anim = SHUTTER
 
+	-- Default styles, also from the Sublime Text 3 theme
+	for _, key in ipairs( STYLE_KEYS ) do
+		app[ key ] = presetSublime[ key ]
+	end
+
 	-- Load from file if it exists
 	if not file.Exists( SETTINGS_FILE, 'DATA' ) then return end
 
@@ -87,6 +116,9 @@ local function reloadColors()
 	if not data then return end
 
 	for _, key in ipairs( THEME_KEYS ) do
+		app[ key ] = data.cur[ key ] or app[ key ]
+	end
+	for _, key in ipairs( STYLE_KEYS ) do
 		app[ key ] = data.cur[ key ] or app[ key ]
 	end
 	app.presetData = data

@@ -20,6 +20,11 @@ TeraLib.notify = {
 
 	STYLE_GMOD = 1,
 	STYLE_TERALIB = 2,
+
+	-- Position and animation of STYLE_TERALIB notifications, chosen by the player in the appearance settings
+	LAYOUT_BOTTOM = 1,
+	LAYOUT_SIDE = 2,
+	LAYOUT_CENTER = 3,
 }
 
 if SERVER then
@@ -137,7 +142,7 @@ end
 		- type: number - TeraLib.notify.TYPE_*, TYPE_GENERIC by default
 		- length: number - seconds on screen, 5 by default. For progress: removes it after this time
 		- style: number - TeraLib.notify.STYLE_*, STYLE_GMOD by default
-		- sound: string - overrides the sound of the type or style
+		- sound: string|false - overrides the sound of the type or style, false for no sound
 		- progress: any - id of a progress notification, shown until TeraLib.notify.Kill or length.
 			Calling Notify again with the same id updates its text and fraction
 		- fraction: number - progress bar fill 0..1, an endless running bar if omitted
@@ -145,6 +150,8 @@ end
 		- color: Color - background
 		- icon: string|IMaterial - icon on the left side
 		- avatar: Player|string - player or SteamID64, used when there is no icon
+		- onClick: function|string - called on click, a global function path string works from the server
+		- clickArgs: table - arguments for onClick
 ]]--
 function TeraLib.Notify( text, data )
 
@@ -159,9 +166,12 @@ function TeraLib.Notify( text, data )
 			delay = data.length,
 			noTimer = data.progress ~= nil and data.length == nil,
 			fraction = data.fraction,
+			type = data.type,
 			color = data.color,
 			icon = data.icon,
 			avatar = data.avatar,
+			onClick = data.onClick,
+			clickArgs = data.clickArgs,
 			sound = data.sound,
 		} )
 		return
@@ -170,7 +180,7 @@ function TeraLib.Notify( text, data )
 	if data.progress == nil then
 		local notifyType = data.type or TeraLib.notify.TYPE_GENERIC
 		notification.AddLegacy( message, notifyType, data.length or DEFAULT_LENGTH )
-		surface.PlaySound( data.sound or TYPE_SOUNDS[ notifyType ] )
+		if data.sound ~= false then surface.PlaySound( data.sound or TYPE_SOUNDS[ notifyType ] ) end
 		return
 	end
 
