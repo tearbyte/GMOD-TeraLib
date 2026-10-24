@@ -20,6 +20,7 @@ local CLIENT_MODULES = {
 	'vgui/teralib_combobox',
 	'vgui/teralib_scrollpanel',
 	'vgui/teralib_textentry',
+	'vgui/teralib_slider',
 	'vgui/teralib_listview',
 	'vgui/teralib_propertysheetvertical',
 	'vgui/teralib_window',

@@ -45,6 +45,10 @@ function TeraLib.vgui.TextEntry( data )
 	return createFromData( 'TeraLibTextEntry', data )
 end
 
+function TeraLib.vgui.Slider( data )
+	return createFromData( 'TeraLibSlider', data )
+end
+
 function TeraLib.vgui.ListView( data )
 	return createFromData( 'TeraLibListView', data )
 end

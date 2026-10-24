@@ -845,6 +845,52 @@ TeraLib.vgui.StyleScrollbar( myScrollPanel:GetVBar() )
 
 ---
 
+### TeraLibSlider
+
+**Базовый класс:** `DSlider`
+
+**Враппер:** `TeraLib.vgui.Slider( data )`
+
+Горизонтальный ползунок цветов темы с двумя режимами:
+
+- **Точный** — ручка встаёт только на позиции, каждая позиция — значение из таблицы трансляции `values`. Для значений `0, 1, 3` у ползунка три позиции, третья — это `3`. `integer = true` строит таблицу из всех целых от `min` до `max`. На каждой позиции рисуется засечка (если позиции не слишком частые).
+- **Плавный** — любое значение от `min` до `max`, округлённое до `decimals` знаков, как у стандартных ползунков.
+
+```lua
+-- Точный: только разрешённые скины
+TeraLib.vgui.Slider( { parent = panel, dock = TOP, values = { 0, 1, 3 }, value = 1, OnChange = function( self, value ) end } )
+
+-- Плавный: громкость с двумя знаками
+TeraLib.vgui.Slider( { parent = panel, dock = TOP, min = 0, max = 1, decimals = 2, value = 0.5, OnChange = function( self, value ) end } )
+```
+
+#### `SetupFromData( data )`
+
+| Ключ | Тип | Описание |
+|---|---|---|
+| `size`, `pos`, `dock`, `dockMargin`, `dockPadding` | | Общие поля `ApplyBaseData` |
+| `values` | `table` | Точный режим: значения позиций по возрастанию (таблица трансляции) |
+| `integer` | `boolean` | Точный режим по всем целым от `min` до `max` |
+| `min` | `number` | Наименьшее значение (по умолчанию `0`) |
+| `max` | `number` | Наибольшее значение (по умолчанию `1`) |
+| `decimals` | `number` | Плавный режим: знаков после запятой, без него значение не округляется |
+| `value` | `number` | Начальное значение, `OnChange` не вызывает |
+| `trackColor` | `Color` | Дорожка (по умолчанию `scrollTrack` темы) |
+| `notchColor` | `Color` | Засечки точного режима (по умолчанию `scrollGrip` темы) |
+| `handleColor` | `Color` | Ручка (по умолчанию `button` темы), при наведении и перетаскивании — `TeraLib.util.HoverColor` от неё |
+| `OnChange` | `function(self, value)` | Пользователь изменил значение |
+
+#### Методы
+
+| Метод | Описание |
+|---|---|
+| `SetValues( values )` | Переключить в точный режим по таблице `values`. С одним значением ползунок отключается |
+| `SetRange( min, max [, decimals] )` | Переключить в плавный режим |
+| `SetValue( value )` | Поставить значение без `OnChange`. В точном режиме значение не из таблицы ставит ручку на первую позицию |
+| `GetValue()` | Текущее значение |
+
+---
+
 ### TeraLibListView
 
 **Базовый класс:** `DListView`
