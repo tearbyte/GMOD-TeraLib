@@ -1,6 +1,6 @@
 # TeraLib — API Reference
 
-Модули: [Core](#core) · [Logger](#logger) · [Lang](#lang) · [Enums](#enums) · [DB](#db) · [Notify](#notify) · [PlayerInit](#playerinit) · [Util](#util) · [Draw](#draw) · [VGUI](#vgui)
+Модули: [Core](#core) · [Logger](#logger) · [Lang](#lang) · [Enums](#enums) · [DB](#db) · [Net](#net) · [Notify](#notify) · [PlayerInit](#playerinit) · [Util](#util) · [Draw](#draw) · [VGUI](#vgui)
 
 ---
 
@@ -8,7 +8,7 @@
 
 Загрузчик: `lua/autorun/!!!___teralib_init.lua`. Файлы `lua/autorun/` всех аддонов загружаются по алфавиту имени файла; префикс `!!!___` (`!` идёт в ASCII раньше цифр, букв и `_`) ставит TeraLib первой, чтобы её API и локализация были доступны остальным аддонам уже при их загрузке. Не переименовывайте файл без префикса.
 
-Порядок загрузки модулей: shared (`lang`, `enums`, `logger`, `db`, `notify`) → server (`player_init`) → client.
+Порядок загрузки модулей: shared (`lang`, `enums`, `logger`, `db`, `notify`) → server (`net`, `player_init`) → client.
 
 | Имя | Описание |
 |---|---|
@@ -300,6 +300,29 @@ end )
 
 ---
 
+## Net
+
+Файл: `lua/teralib/server/net.lua` (только сервер). Таблица: `TeraLib.net`.
+
+### `TeraLib.net.SendTo( target )`
+
+Отправляет начатое net-сообщение (вместо `net.Send`/`net.Broadcast`).
+
+| `target` | Получатели |
+|---|---|
+| `nil` | Все игроки |
+| `Player` | Один игрок |
+| `{ Player, ... }` | Список игроков |
+| `function( ply )` | Игроки, для которых функция вернула `true` |
+
+```lua
+net.Start( 'MyAddon.Report' )
+net.WriteString( text )
+TeraLib.net.SendTo( function( ply ) return ply:IsAdmin() end )
+```
+
+---
+
 ## PlayerInit
 
 Файлы: `lua/teralib/client/player_init.lua`, `lua/teralib/server/player_init.lua`.
@@ -318,14 +341,7 @@ end )
 
 Тексты — в формате [`TeraLib.lang.Format`](#teraliblangformat-text--lang): ключ, произвольная строка или таблица с подстановкой. Перевод выполняется **на клиенте получателя**: сервер отправляет ключ и аргументы, и каждый игрок видит сообщение на своём языке.
 
-На сервере у всех функций первым аргументом идёт `target` — кому отправить:
-
-| `target` | Получатели |
-|---|---|
-| `nil` | Все игроки |
-| `Player` | Один игрок |
-| `{ Player, ... }` | Список игроков |
-| `function( ply )` | Игроки, для которых функция вернула `true` |
+На сервере у всех функций первым аргументом идёт `target` — кому отправить, в формате [`TeraLib.net.SendTo`](#teralibnetsendto-target).
 
 ### `TeraLib.Chat( [target,] ... )`
 

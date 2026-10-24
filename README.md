@@ -6,6 +6,7 @@ An open source Garry's Mod library with unified subsystems for addon development
 - **Lang** — shared (client + server) localisation with `en` / `ru` / `uk` built in.
 - **DB** — a database wrapper with a single API over SQLite and MySQL (MySQLoo is picked automatically when installed), with transactions on both drivers. A built-in SQLite instance is always available on both client and server as `TeraLib.db:Get( 'SQLite' )`.
 - **Logger** — levelled, coloured console logging.
+- **Net** — `TeraLib.net.SendTo` sends a net message to a player, a list of players, players matching a filter function or everyone.
 - **Notify** — chat messages and on-screen notifications that can be sent from the server and are translated on each client with placeholder substitution.
 - **Utils** — screen-relative sizing, text wrapping, multiline text drawing, a reliable `TeraLib.PlayerFullyInitialized` hook.
 
@@ -50,6 +51,7 @@ lua/
     ├── db.lua                             shared: driver selection, built-in SQLite instance + TeraLib.db
     ├── db/                                base / sqlite drivers (shared), mysqloo driver (server)
     ├── server/
+    │   ├── net.lua                        TeraLib.net.SendTo
     │   └── player_init.lua
     └── client/
         ├── util.lua, draw.lua, player_init.lua

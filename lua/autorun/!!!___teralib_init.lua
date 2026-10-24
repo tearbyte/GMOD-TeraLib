@@ -32,6 +32,7 @@ local CLIENT_MODULES = {
 }
 
 local SERVER_MODULES = {
+	'net',
 	'player_init'
 }
 

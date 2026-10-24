@@ -34,47 +34,21 @@ if SERVER then
 	util.AddNetworkString( NET_KILL )
 
 	--[[
-		Send the started net message.
-		@param target Player|table|function|nil - player, list of players, filter function( ply ) or nil for everyone
-	]]--
-	local function sendTo( target )
-
-		if target == nil then
-			net.Broadcast()
-			return
-		end
-
-		if not isfunction( target ) then
-			net.Send( target )
-			return
-		end
-
-		local recipients = {}
-		for _, ply in ipairs( player.GetAll() ) do
-			if not target( ply ) then continue end
-			recipients[ #recipients + 1 ] = ply
-		end
-
-		net.Send( recipients )
-
-	end
-
-	--[[
 		Print a message in the chat of the target players, chat.AddText style.
-		@param target - see sendTo
+		@param target - see TeraLib.net.SendTo
 		@param ... - Colors, texts and players in any order
 	]]--
 	function TeraLib.Chat( target, ... )
 
 		net.Start( NET_CHAT )
 		net.WriteTable( { ... } )
-		sendTo( target )
+		TeraLib.net.SendTo( target )
 
 	end
 
 	--[[
 		Show a notification to the target players, see the client TeraLib.Notify for data.
-		@param target - see sendTo
+		@param target - see TeraLib.net.SendTo
 		@param text string|table
 		@param data table|nil
 	]]--
@@ -83,20 +57,20 @@ if SERVER then
 		net.Start( NET_NOTIFY )
 		net.WriteType( text )
 		net.WriteTable( data or {} )
-		sendTo( target )
+		TeraLib.net.SendTo( target )
 
 	end
 
 	--[[
 		Remove a progress notification of the target players.
-		@param target - see sendTo
+		@param target - see TeraLib.net.SendTo
 		@param id any - progress notification id
 	]]--
 	function TeraLib.notify.Kill( target, id )
 
 		net.Start( NET_KILL )
 		net.WriteType( id )
-		sendTo( target )
+		TeraLib.net.SendTo( target )
 
 	end
 
