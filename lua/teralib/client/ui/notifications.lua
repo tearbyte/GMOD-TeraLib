@@ -365,7 +365,8 @@ end
 function NOTIFICATION:applyData( data )
 
 	self.bgColor = data.color or TeraLib.vgui.appearance.background
-	self.textColor = TeraLib.util.InvertColor( self.bgColor )
+	-- A custom background may not suit the theme text color
+	self.textColor = data.color and TeraLib.util.InvertColor( data.color ) or TeraLib.vgui.appearance.text
 	self.typeColor = TeraLib.vgui.appearance[ TYPE_COLOR_KEYS[ data.type or TeraLib.notify.TYPE_GENERIC ] ]
 
 	self.onClick = data.onClick

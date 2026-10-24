@@ -488,6 +488,11 @@ function PANEL:Paint( w, h )
 
 end
 
+-- Text color of the theme instead of the skin one, SetTextColor still overrides it
+function PANEL:UpdateColours()
+	self:SetTextStyleColor( TeraLib.vgui.appearance.text )
+end
+
 -- Explicit noBgColor wins, then the button's own buttonStyle, then the theme
 function PANEL:isOutlined()
 

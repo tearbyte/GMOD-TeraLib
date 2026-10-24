@@ -49,7 +49,7 @@ local function applyStyleToColumn( column, listView )
 	end
 
 	function header:UpdateColours( skin )
-		self:SetTextStyleColor( listView.invertedTextColor )
+		self:SetTextStyleColor( listView.textColor )
 	end
 
 	-- Make sure the column wrapper does not draw its own skinned background behind the header
@@ -74,13 +74,15 @@ local function applyStyleToLine( line, listView )
 		draw.RoundedBox( 0, 0, 0, w, h, color )
 	end
 
-	function line:UpdateColours( skin )
-		self:SetTextStyleColor( listView.invertedTextColor )
+	-- The text is drawn by the cells, the skin colors them on its own
+	local function updateCellColours( cell )
+		cell:SetTextStyleColor( listView.textColor )
 	end
 
 	for _, cell in pairs( line.Columns ) do
 		if not cell.SetFont then continue end
 		cell:SetFont( listView.lineFont )
+		cell.UpdateColours = updateCellColours
 	end
 
 end
@@ -95,7 +97,7 @@ function PANEL:Init()
 	self.hoverColor = TeraLib.vgui.appearance.buttonHover
 	self.selectionColor = TeraLib.vgui.appearance.active
 	self.lineFont = TeraLib.vgui.DEFAULT_FONT
-	self.invertedTextColor = TeraLib.util.InvertColor( self.bgColor )
+	self.textColor = TeraLib.vgui.appearance.text
 
 	self:SetHeaderHeight( TeraLib.util.ScrH( DEFAULT_HEADER_HEIGHT ) )
 	self:SetDataHeight( TeraLib.util.ScrH( DEFAULT_LINE_HEIGHT ) )
@@ -113,7 +115,8 @@ end
 		- dockMargin: table {l, t, r, b}
 		- dockPadding: table {l, t, r, b}
 		- font: string - font for cells and headers
-		- color: Color - panel background
+		- color: Color - panel background, the text is inverted from it
+		- textColor: Color - text of the header and the cells, the theme text by default
 		- headerColor: Color
 		- headerHoverColor: Color
 		- lineColor: Color - color of odd rows
@@ -138,8 +141,11 @@ function PANEL:SetupFromData( data )
 
 	if data.color then
 		self.bgColor = data.color
-		self.invertedTextColor = TeraLib.util.InvertColor( self.bgColor )
+		-- A custom background may not suit the theme text color
+		self.textColor = TeraLib.util.InvertColor( self.bgColor )
 	end
+
+	if data.textColor then self.textColor = data.textColor end
 
 	if data.headerColor then self.headerColor = data.headerColor end
 	if data.headerHoverColor then self.headerHoverColor = data.headerHoverColor end

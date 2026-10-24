@@ -55,4 +55,9 @@ function PANEL:SetupFromData( data )
 
 end
 
+-- Text color of the theme instead of the skin one, SetTextColor still overrides it
+function PANEL:UpdateColours()
+	self:SetTextStyleColor( TeraLib.vgui.appearance.text )
+end
+
 vgui.Register( 'TeraLibLabel', PANEL, 'DLabel' )

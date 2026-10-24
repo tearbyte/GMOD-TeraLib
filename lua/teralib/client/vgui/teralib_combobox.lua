@@ -45,12 +45,14 @@ function PANEL:SetupFromData( data )
 
 	if data.sort ~= nil then self:SetSortItems( data.sort ) end
 
-	-- Background color (and invert for text)
+	-- Text color of the theme, inverted from a custom background that may not suit it
+	local textColor = TeraLib.vgui.appearance.text
 	if data.color then
 		self.bgColor = data.color
+		textColor = TeraLib.util.InvertColor( self.bgColor )
 	end
 
-	self:SetColor( TeraLib.util.InvertColor( self.bgColor ) )
+	self:SetColor( textColor )
 
 	TeraLib.vgui.ApplyBaseData( self, data )
 
@@ -95,7 +97,7 @@ function PANEL:OpenMenu( ... )
 	local app = TeraLib.vgui.appearance
 	-- Differs from the field background so the menu doesn't look like its continuation
 	local bgColor = app.button
-	local textColor = TeraLib.util.InvertColor( bgColor )
+	local textColor = app.text
 	local font = self:GetFont()
 
 	function menu:Paint( w, h )

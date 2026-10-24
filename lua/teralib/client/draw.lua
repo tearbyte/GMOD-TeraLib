@@ -8,7 +8,7 @@ function draw.DrawCalculatedMultilineText( lines, font, x, y, color, gap, xAlign
 
 	font = font or TeraLib.vgui.DEFAULT_FONT
 	gap = gap or draw.GetFontHeight( font ) * LINE_GAP_MULTIPLIER
-	color = color or color_white
+	color = color or TeraLib.vgui.appearance.text
 
 	surface.SetFont( font )
 	surface.SetTextColor( color.r, color.g, color.b, color.a or MAX_ALPHA )

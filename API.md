@@ -486,7 +486,7 @@ TeraLib.notify.Kill( 'MyAddon.Load' )
 | `font` | `string` | `TeraLib.vgui.DEFAULT_FONT` | Шрифт |
 | `x` | `number` | — | X-позиция |
 | `y` | `number` | — | Y-позиция начала первой строки |
-| `color` | `Color` | `color_white` | Цвет текста |
+| `color` | `Color` | `appearance.text` | Цвет текста |
 | `gap` | `number` | `FontHeight * 1.2` | Вертикальный шаг между строками |
 | `xAlign` | `number` | `TEXT_ALIGN_LEFT` | Выравнивание: `TEXT_ALIGN_LEFT`, `TEXT_ALIGN_CENTER`, `TEXT_ALIGN_RIGHT` |
 
@@ -536,6 +536,7 @@ end
 | `background` | `Color` | Фон окна и страниц |
 | `surface` | `Color` | Поверхность: заголовок окна, сайдбар, канвас вкладок, ComboBox, строки ListView |
 | `surfaceAlt` | `Color` | Альтернативная поверхность: шапка и чётные строки ListView |
+| `text` | `Color` | Текст всех компонентов: Label, кнопки, ListView, ComboBox, TextEntry, уведомления, многострочный текст. Если компоненту задан свой фон (`color`), его текст — инверсия этого фона |
 | `button` | `Color` | Цвет кнопки |
 | `buttonHover` | `Color` | Цвет кнопки при наведении |
 | `accent` | `Color` | Акцент: анимация кнопок, позиция прокрутки |
@@ -802,7 +803,7 @@ TeraLib.vgui.StyleScrollbar( myScrollPanel:GetVBar() )
 | Ключ | Тип | Описание |
 |---|---|---|
 | `sort` | `boolean` | Сортировать элементы |
-| `color` | `Color` | Цвет фона (цвет текста вычисляется как инвертированный) |
+| `color` | `Color` | Цвет фона, текст тогда — его инверсия (по умолчанию `text` темы) |
 | `font` | `string` | Шрифт |
 | `size` | `{x, y}` | Размер |
 | `pos` | `{x, y}` | Позиция |
@@ -860,7 +861,8 @@ TeraLib.vgui.StyleScrollbar( myScrollPanel:GetVBar() )
 | `dockMargin` | `{l, t, r, b}` | Внешние отступы |
 | `dockPadding` | `{l, t, r, b}` | Внутренние отступы |
 | `font` | `string` | Шрифт ячеек и заголовков |
-| `color` | `Color` | Фон панели |
+| `color` | `Color` | Фон панели, текст тогда — его инверсия (по умолчанию `text` темы) |
+| `textColor` | `Color` | Цвет текста заголовка и ячеек, перекрывает инверсию от `color` |
 | `headerColor` | `Color` | Фон заголовка (по умолчанию `surfaceAlt`) |
 | `headerHoverColor` | `Color` | Фон заголовка при наведении |
 | `lineColor` | `Color` | Цвет нечётных строк (по умолчанию `surface`) |
