@@ -4,10 +4,6 @@ local MAX_ALPHA = 255
 local ALIGN_CENTER_MULTIPLIER = 0.5
 local ALIGN_RIGHT_MULTIPLIER = 1
 
-local TEST_FRAME_WIDTH = 400
-local TEST_FRAME_HEIGHT = 600
-local TEST_TEXT_PADDING = 5
-
 function draw.DrawCalculatedMultilineText( lines, font, x, y, color, gap, xAlign )
 
 	font = font or TeraLib.vgui.DEFAULT_FONT
@@ -48,22 +44,3 @@ function draw.DrawMultilineText( text, font, x, y, maxWidth, color, gap, xAlign 
 
 end
 
-concommand.Add( 'teralib_test_draw', function()
-
-	local fr = vgui.Create( 'DFrame' )
-	fr:SetSize( TEST_FRAME_WIDTH, TEST_FRAME_HEIGHT )
-	fr:Center()
-	fr:MakePopup()
-
-	local text = TeraLib.lang.GetPhrase( 'TeraLib.TestDrawText' )
-
-	local lines
-	local panel = vgui.Create( 'DPanel', fr )
-	panel:Dock( FILL )
-
-	function panel:Paint( w, h )
-		lines = lines or TeraLib.util.WrapText( text, w - TEST_TEXT_PADDING * 2, TeraLib.vgui.DEFAULT_FONT )
-		draw.DrawCalculatedMultilineText( lines, nil, TEST_TEXT_PADDING, TEST_TEXT_PADDING, color_white )
-	end
-
-end )

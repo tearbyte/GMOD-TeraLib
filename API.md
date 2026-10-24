@@ -476,8 +476,6 @@ TeraLib.notify.Kill( 'MyAddon.Load' )
 
 Переносит текст по `maxWidth` через `TeraLib.util.WrapText` и вызывает `DrawCalculatedMultilineText`. Параметры те же, плюс `text` (исходная строка) и `maxWidth` (максимальная ширина строки в пикселях).
 
-Конкоманда `teralib_test_draw` открывает демо-окно с переносом текста.
-
 ---
 
 ## VGUI
