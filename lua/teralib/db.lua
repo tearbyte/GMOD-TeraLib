@@ -1,13 +1,13 @@
 
 TeraLib.db = {
+	-- Name of the built-in SQLite instance in TeraLib.db:Get
+	BUILTIN_SQLITE = 'SQLite',
 	registered = {},
 	types = { SQLITE = 1, MYSQL = 2 },
 	-- If we need to transform...
 	dataTypes = {
 		-- SQLite
 		{
-			beginWord = 'BEGIN;',
-
 			INT = 'INTEGER',
 			INTEGER = 'INTEGER',
 			TINYINT = 'INTEGER',
@@ -49,8 +49,6 @@ TeraLib.db = {
 		},
 		-- MySQL
 		{
-			beginWord = 'START TRANSACTION;',
-
 			BOOL = 'TINYINT',
 			BOOLEAN = 'TINYINT',
 			CHARACTER = 'VARCHAR',
@@ -89,20 +87,36 @@ function TeraLib.db:GetType()
 	return self.activeType
 end
 
-local hasMySQLoo = util.IsBinaryModuleInstalled( 'mysqloo' )
-TeraLib.PrintLoad( 'MySQLoo is ' .. ( hasMySQLoo and '' or 'NOT ' ) .. 'installed' )
+if SERVER then
+	AddCSLuaFile( 'teralib/db/base.lua' )
+	AddCSLuaFile( 'teralib/db/sqlite.lua' )
+end
 
-if hasMySQLoo then
+local sqliteDriver = include( 'teralib/db/sqlite.lua' )
+
+local function selectDriver()
+
+	-- MySQLoo is a server binary module, the client always uses SQLite
+	if CLIENT then return sqliteDriver end
+
+	local hasMySQLoo = util.IsBinaryModuleInstalled( 'mysqloo' )
+	TeraLib.PrintLoad( 'MySQLoo is ' .. ( hasMySQLoo and '' or 'NOT ' ) .. 'installed' )
+
+	if not hasMySQLoo then
+		TeraLib.PrintLoad( 'Fallback to built-in SQLite driver' )
+		return sqliteDriver
+	end
 
 	TeraLib.PrintLoad( 'Loading MySQLoo driver...' )
-	TeraLib.db.activeDriver = include( 'teralib/server/db/mysqloo.lua' )
-	goto setType
+	return include( 'teralib/db/mysqloo.lua' )
 
 end
 
-TeraLib.PrintLoad( 'Fallback to built-in SQLite driver' )
-TeraLib.db.activeDriver = include( 'teralib/server/db/sqlite.lua' )
-
-::setType::
+TeraLib.db.activeDriver = selectDriver()
 TeraLib.db.activeType = TeraLib.db.activeDriver.dbType
 TeraLib.PrintLoad( 'SQL driver type loaded: ' .. ( TeraLib.db:GetType() == TeraLib.db.types.SQLITE and 'SQLite' or 'MySQL' ) )
+
+-- Built-in SQLite database on both sides whatever the active driver is: sv.db on the server, cl.db on the client
+local builtinDB = sqliteDriver:New()
+builtinDB:Connect()
+TeraLib.db:Register( TeraLib.db.BUILTIN_SQLITE, builtinDB )

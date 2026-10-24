@@ -8,7 +8,7 @@
 
 Загрузчик: `lua/autorun/!!!___teralib_init.lua`. Файлы `lua/autorun/` всех аддонов загружаются по алфавиту имени файла; префикс `!!!___` (`!` идёт в ASCII раньше цифр, букв и `_`) ставит TeraLib первой, чтобы её API и локализация были доступны остальным аддонам уже при их загрузке. Не переименовывайте файл без префикса.
 
-Порядок загрузки модулей: shared (`lang`, `enums`, `logger`) → server (`db`, `player_init`) → client.
+Порядок загрузки модулей: shared (`lang`, `enums`, `logger`, `db`, `notify`) → server (`player_init`) → client.
 
 | Имя | Описание |
 |---|---|
@@ -175,15 +175,17 @@ TeraLib.lang.Format( { 'MyAddon.Killed', 'Bob', { 'MyAddon.AR2' }, killer = 'Ali
 
 ## DB
 
-Обёртка над БД с единым API для SQLite и MySQL (через MySQLoo). Таблица: `TeraLib.db`. Файлы: `lua/teralib/server/db.lua`, `lua/teralib/server/db/` (только сервер).
+Обёртка над БД с единым API для SQLite и MySQL (через MySQLoo). Таблица: `TeraLib.db`. Файлы: `lua/teralib/db.lua`, `lua/teralib/db/` (shared, драйвер MySQLoo — только сервер).
 
-Драйвер выбирается при загрузке: если установлен бинарный модуль `mysqloo` — MySQL, иначе встроенный SQLite.
+Активный драйвер выбирается при загрузке: на сервере, если установлен бинарный модуль `mysqloo` — MySQL, иначе SQLite; на клиенте всегда SQLite.
+
+Независимо от активного драйвера при каждой загрузке на обеих сторонах создаётся и подключается встроенный экземпляр SQLite (`sv.db` на сервере, `cl.db` на клиенте) и регистрируется под именем `TeraLib.db.BUILTIN_SQLITE` (`'SQLite'`): `TeraLib.db:Get( 'SQLite' )`. Его подключение тоже вызывает хук `TeraLib.db.Connected`.
 
 Драйверы взаимозаменяемы: вызывающий код пишется один раз и работает на любом из них (оставшиеся различия — в разделе «Различия драйверов» ниже). Эталон поведения — драйвер MySQLoo.
 
 Особенности SQLite:
 - запросы выполняются сразу (`sql.QueryTyped`), но колбэки вызываются на следующем кадре, как на MySQL;
-- `QueryMany` выполняет запросы по одному внутри `BEGIN`/`COMMIT`, при ошибке делает `ROLLBACK`;
+- транзакция (`CreateTransaction`, `QueryMany`) выполняет запросы по одному внутри `BEGIN`/`COMMIT`, при ошибке делает `ROLLBACK`;
 - категория логов — `DB:SQLite`.
 
 ### `TeraLib.db`
@@ -196,6 +198,7 @@ TeraLib.lang.Format( { 'MyAddon.Killed', 'Bob', { 'MyAddon.AR2' }, killer = 'Ali
 | `TeraLib.db:Register( name, db )` | Сохраняет экземпляр под именем |
 | `TeraLib.db:Get( name )` | Возвращает сохранённый экземпляр |
 | `TeraLib.db.dataTypes` | Таблицы преобразования типов полей для каждого драйвера |
+| `TeraLib.db.BUILTIN_SQLITE` | Имя встроенного экземпляра SQLite: `'SQLite'` |
 
 `config` для MySQL: `{ host, user, pass, database, port }`. SQLite конфиг игнорирует.
 
@@ -204,17 +207,21 @@ TeraLib.lang.Format( { 'MyAddon.Killed', 'Bob', { 'MyAddon.AR2' }, killer = 'Ali
 | Метод | Описание |
 |---|---|
 | `db:Connect()` | Подключиться. Для SQLite сразу вызывает `OnConnectionSuccess` |
-| `db:Disconnect()` | Отключиться (MySQL) |
-| `db:Query( query [, args] [, callback] )` | Асинхронный запрос |
-| `db:KAQuery( query [, args] [, callback] )` | Запрос с повторами (MySQL: до `MAX_RETRIES = 5` повторов при обрывах соединения, дедлоках и т.п.; список причин — `MYSQL_RETRY_REASONS` в `db/base.lua`) |
-| `db:QuerySync( query, args )` | Синхронный запрос, возвращает результат. На MySQL блокирует сервер — не использовать |
-| `db:QueryMany( query, argsList [, callback] )` | Выполняет `query` для каждого набора аргументов из `argsList` в одной транзакции |
+| `db:Disconnect()` | Отключиться |
+| `db:Query( query [, args] [, callback] )` | Асинхронный запрос. Ничего не возвращает |
+| `db:KAQuery( query [, args] [, callback] )` | Запрос с повторами (MySQL: до `MAX_RETRIES = 5` повторов при обрывах соединения, дедлоках и т.п.; список причин — `MYSQL_RETRY_REASONS` в `db/base.lua`, их же использует транзакция) |
+| `db:QuerySync( query [, args] )` | Синхронный запрос, возвращает результат. Блокирует сервер до ответа БД — не использовать. Один раз на каждое место вызова пишет `WARN` с файлом и строкой |
+| `db:QueryMany( query, argsList [, callback] )` | Выполняет `query` для каждого набора аргументов из `argsList` в одной транзакции через `CreateTransaction`: при ошибке откатываются все запросы. `results` в колбэке — список результатов каждого запроса |
+| `db:CreateTransaction()` | Создаёт транзакцию: `tr:AddQuery( query [, args] )` добавляет запрос, `tr:Start( [callback] )` выполняет все запросы по принципу «всё или ничего». В колбэке `results` — список результатов каждого запроса по порядку. При ошибке оба драйвера откатывают транзакцию. На MySQL при временных ошибках (те же причины и лимит, что у `KAQuery`) транзакция повторяется целиком |
 | `db:MakeTable( name, fields [, checkExists] )` | Кроссплатформенный `CREATE TABLE` |
 | `db:BuildQuery( query, args )` | Подставляет `args` в плейсхолдеры `?` |
 | `db:Escape( str [, forceNormal] )` | Экранирует строку и оборачивает в кавычки: по умолчанию в бэктики (идентификатор), с `forceNormal` — в `'` (значение). Одинаково на всех драйверах |
 
+Запросы и `Escape` работают только после `Connect()` и до `Disconnect()`, иначе — Lua-ошибка `query without Connect()` на любом драйвере. На MySQL запросы, отправленные сразу после `Connect()`, ждут подключения в очереди MySQLoo.
+
 Колбэк: `function( results, err )`, на всех драйверах вызывается асинхронно (не раньше следующего кадра).
 - Успех: `results` — массив строк (`{}`, если строк нет), `err` = `nil`.
+- Колонки со значением `NULL` в строке отсутствуют.
 - Ошибка: `results` = `{}`, `err` — текст ошибки; ошибка также пишется в лог.
 
 `QuerySync` возвращает массив строк (`{}`, если строк нет) или `nil` при ошибке.
@@ -250,25 +257,19 @@ db:MakeTable( 'players', {
 |---|---|
 | `db:OnConnectionSuccess()` | Переопределяемый колбэк успешного подключения |
 | `db:OnConnectionFailure( err )` | Переопределяемый колбэк ошибки подключения |
-| Хук `TeraLib.db.Connected` | `( connection )` — соединение установлено. `connection` — объект соединения MySQLoo, на SQLite `nil` |
-| Хук `TeraLib.db.Failed` | MySQL: `( connection, err )` — ошибка подключения |
+| Хук `TeraLib.db.Connected` | `( db )` — соединение установлено, `db` — экземпляр БД TeraLib |
+| Хук `TeraLib.db.Failed` | `( db, err )` — ошибка подключения (SQLite не падает) |
 
 ### Различия драйверов
 
-Что нельзя выровнять в обёртке — учитывайте в вызывающем коде:
+Принимают и возвращают драйверы одно и то же. Остались только типы значений, которые определяют сами `sql.QueryTyped` и MySQLoo:
 
 | Что | MySQLoo | SQLite |
 |---|---|---|
-| Возврат `Query`/`KAQuery` | объект запроса MySQLoo | `nil` |
 | `BIGINT` | число (точность теряется после 2⁵³) | число, после 2⁵³ — строка |
 | `DECIMAL`, `YEAR` | строка | по типу хранения SQLite |
-| `NULL` | ключ отсутствует | ключ отсутствует |
-| Ошибка внутри `QueryMany` | оставшиеся запросы не выполняются, отката нет | `ROLLBACK` |
-| Запрос до `Connect()` | ошибка | работает |
-| `QuerySync` без `args` | ошибка | работает |
-| Аргумент хуков подключения | объект MySQLoo | `nil` |
 
-Не полагайтесь на возвращаемое значение запросов, всегда передавайте `args` (хотя бы `{}`) и приводите числа явно через `tonumber`, если колонка может быть `BIGINT`/`DECIMAL`.
+Приводите числа явно через `tonumber`, если колонка может быть `BIGINT`/`DECIMAL`.
 
 ### Пример
 
@@ -284,6 +285,17 @@ function db:OnConnectionSuccess()
 end
 
 db:Connect()
+```
+
+Транзакция:
+
+```lua
+local tr = db:CreateTransaction()
+tr:AddQuery( 'UPDATE players SET money = money - ? WHERE steamid = ?', { 100, from } )
+tr:AddQuery( 'UPDATE players SET money = money + ? WHERE steamid = ?', { 100, to } )
+tr:Start( function( results, err )
+	if err then return end -- Ни один из запросов не применился
+end )
 ```
 
 ---

@@ -1,8 +1,36 @@
 
-local DRIVER = include( 'teralib/server/db/base.lua' )
+local DRIVER = include( 'teralib/db/base.lua' )
 
 DRIVER.dbType = TeraLib.db.types.SQLITE
 DRIVER.logCategory = 'DB:SQLite'
+
+-- sql.QueryTyped runs one statement per call, so the transaction is sent statement by statement
+function DRIVER.transaction:Start( callback )
+
+	local driver = self.driver
+	driver:checkConnected()
+
+	local results = {}
+
+	sql.Begin()
+
+	for i, query in ipairs( self.queries ) do
+		results[ i ] = sql.QueryTyped( query )
+		if results[ i ] ~= false then continue end
+
+		local err = sql.LastError()
+		sql.Query( 'ROLLBACK;' )
+		TeraLib.logger:Error( driver.logCategory, 'Transaction failed, rolled back: %s\nSQL: %s', err, query )
+		if isfunction( callback ) then driver:callLater( callback, {}, err ) end
+		return
+	end
+
+	sql.Commit()
+
+	if not isfunction( callback ) then return end
+	driver:callLater( callback, results )
+
+end
 
 function DRIVER:New( config )
 
@@ -13,12 +41,17 @@ end
 
 function DRIVER:Connect()
 
+	self.connectCalled = true
 	TeraLib.logger:Info( self.logCategory, 'SQLite is always ready' )
 	self:callLater( function()
-		hook.Run( 'TeraLib.db.Connected', nil )
+		hook.Run( 'TeraLib.db.Connected', self )
 		self:OnConnectionSuccess()
 	end )
 
+end
+
+function DRIVER:Disconnect()
+	self.connectCalled = false
 end
 
 function DRIVER:KAQuery( query, args, callback )
@@ -28,6 +61,7 @@ end
 -- SQLite runs the query right away, the callback is still called on the next frame like on MySQL
 function DRIVER:Query( query, args, callback )
 
+	self:checkConnected()
 	if args then query = self:BuildQuery( query, args ) end
 
 	local data = sql.QueryTyped( query )
@@ -46,35 +80,15 @@ end
 
 function DRIVER:QuerySync( query, args )
 
+	self:checkConnected()
+	self:warnQuerySync()
+
 	if args then query = self:BuildQuery( query, args ) end
 
 	local data = sql.QueryTyped( query )
 	if data ~= false then return data end
 
 	TeraLib.logger:Error( self.logCategory, 'QuerySync failed: %s\nSQL: %s', sql.LastError(), query )
-
-end
-
--- sql.QueryTyped runs one statement per call, so the transaction is sent statement by statement
-function DRIVER:QueryMany( query, args, callback )
-
-	sql.Begin()
-
-	for _, row in ipairs( args ) do
-		local statement = self:BuildQuery( query, row )
-		if sql.QueryTyped( statement ) ~= false then continue end
-
-		local err = sql.LastError()
-		sql.Query( 'ROLLBACK;' )
-		TeraLib.logger:Error( self.logCategory, 'QueryMany failed, transaction rolled back: %s\nSQL: %s', err, statement )
-		if isfunction( callback ) then self:callLater( callback, {}, err ) end
-		return
-	end
-
-	sql.Commit()
-
-	if not isfunction( callback ) then return end
-	self:callLater( callback, {} )
 
 end
 
@@ -86,6 +100,7 @@ end
 ]]--
 function DRIVER:Escape( str, forceNormal )
 
+	self:checkConnected()
 	if forceNormal then return sql.SQLStr( str ) end
 	return '`' .. string.gsub( str, '`', '``' ) .. '`'
 

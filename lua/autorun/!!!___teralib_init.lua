@@ -32,7 +32,6 @@ local CLIENT_MODULES = {
 }
 
 local SERVER_MODULES = {
-	'db',
 	'player_init'
 }
 
@@ -40,6 +39,7 @@ local SHARED_MODULES = {
 	'lang',
 	'enums',
 	'logger',
+	'db',
 	'notify'
 }
 

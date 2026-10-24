@@ -4,7 +4,7 @@ An open source Garry's Mod library with unified subsystems for addon development
 
 - **VGUI** — a set of themeable components (`TeraLibWindow`, `TeraLibColorableButton`, `TeraLibSwitch`, `TeraLibListView`, …) with a shared colour theme the player can customise in the settings window.
 - **Lang** — shared (client + server) localisation with `en` / `ru` / `uk` built in.
-- **DB** — a database wrapper with a single API over SQLite and MySQL (MySQLoo is picked automatically when installed).
+- **DB** — a database wrapper with a single API over SQLite and MySQL (MySQLoo is picked automatically when installed), with transactions on both drivers. A built-in SQLite instance is always available on both client and server as `TeraLib.db:Get( 'SQLite' )`.
 - **Logger** — levelled, coloured console logging.
 - **Notify** — chat messages and on-screen notifications that can be sent from the server and are translated on each client with placeholder substitution.
 - **Utils** — screen-relative sizing, text wrapping, multiline text drawing, a reliable `TeraLib.PlayerFullyInitialized` hook.
@@ -47,9 +47,9 @@ lua/
 ├── autorun/!!!___teralib_init.lua    loader, prefixed to load before other addons
 └── teralib/
     ├── enums.lua, lang.lua, logger.lua, notify.lua    shared
+    ├── db.lua                             shared: driver selection, built-in SQLite instance + TeraLib.db
+    ├── db/                                base / sqlite drivers (shared), mysqloo driver (server)
     ├── server/
-    │   ├── db.lua                         driver selection + TeraLib.db
-    │   ├── db/                            base / sqlite / mysqloo drivers
     │   └── player_init.lua
     └── client/
         ├── util.lua, draw.lua, player_init.lua

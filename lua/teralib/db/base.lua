@@ -1,5 +1,7 @@
 
 local MAX_RETRIES = 5
+-- Stack level of the code that called a driver method from a helper: helper -> method -> caller
+local CALLER_LEVEL = 3
 
 -- MySQL server errors worth retrying, value is the delay in seconds before the next attempt
 local MYSQL_RETRY_REASONS = {
@@ -15,6 +17,17 @@ local MYSQL_RETRY_REASONS = {
 local DRIVER = {}
 DRIVER.__index = DRIVER
 DRIVER.logCategory = 'DB'
+
+-- Transaction class, every driver adds its own Start( callback )
+DRIVER.transaction = {}
+DRIVER.transaction.__index = DRIVER.transaction
+
+function DRIVER.transaction:AddQuery( query, args )
+
+	if args then query = self.driver:BuildQuery( query, args ) end
+	table.insert( self.queries, query )
+
+end
 
 function DRIVER:New() -- This will FOR SURE be replaced, if everything is alright
 
@@ -42,6 +55,32 @@ function DRIVER:callLater( fn, ... )
 
 	local args, count = { ... }, select( '#', ... )
 	timer.Simple( 0, function() fn( unpack( args, 1, count ) ) end )
+
+end
+
+--[[
+	Raise an error if Connect() wasn't called or Disconnect() was, the same on every driver.
+]]--
+function DRIVER:checkConnected()
+
+	if self.connectCalled then return end
+	error( 'TeraLib: ' .. self.logCategory .. ' query without Connect()', CALLER_LEVEL )
+
+end
+
+local warnedQuerySyncCallers = {}
+
+--[[
+	Warn once per call site that QuerySync blocks the server.
+]]--
+function DRIVER:warnQuerySync()
+
+	local info = debug.getinfo( CALLER_LEVEL, 'Sl' )
+	local caller = info.short_src .. ':' .. info.currentline
+	if warnedQuerySyncCallers[ caller ] then return end
+
+	warnedQuerySyncCallers[ caller ] = true
+	TeraLib.logger:Warn( self.logCategory, 'QuerySync called from %s! This may freeze your server, use Query or KAQuery instead', caller )
 
 end
 
@@ -95,14 +134,15 @@ function DRIVER:KAQuery()
 end
 
 --[[
-	Shared KAQuery error handling for MySQL: retry the query if the error is
+	Shared error handling for MySQL KAQuery and transactions: retry if the error is
 	temporary, otherwise log it and pass it to the callback.
-	@param query string - already built SQL
+	@param query string - already built SQL, for the log
 	@param err string - error message from the driver
-	@param callback function - KAQuery callback
+	@param callback function - query callback
 	@param attempts number - attempts made so far
+	@param retry function - runs the next attempt
 ]]--
-function DRIVER:retryOrFail( query, err, callback, attempts )
+function DRIVER:retryOrFail( query, err, callback, attempts, retry )
 
 	local retryTime
 	for reason, time in pairs( MYSQL_RETRY_REASONS ) do
@@ -120,9 +160,7 @@ function DRIVER:retryOrFail( query, err, callback, attempts )
 	TeraLib.logger:Warn( self.logCategory, 'Query failed (attempt %d/%d), retrying in %.1fs: %s', attempts, MAX_RETRIES, retryTime, err )
 	TeraLib.logger:Debug( self.logCategory, 'Failed query SQL: %s', query )
 
-	timer.Simple( retryTime, function()
-		self:KAQuery( query, nil, callback, attempts + 1 ) -- Query is already built, args are not needed again
-	end )
+	timer.Simple( retryTime, retry )
 
 end
 
@@ -132,17 +170,29 @@ end
 function DRIVER:QuerySync()
 end
 
+--[[
+	Create a transaction: queries added with AddQuery run all or nothing on Start.
+	@return table - transaction with AddQuery( query [, args] ) and Start( [callback] ),
+		callback( results, err ) gets the list of results of every query
+]]--
+function DRIVER:CreateTransaction()
+	return setmetatable( { driver = self, queries = {} }, self.transaction )
+end
+
+--[[
+	Run the query for every set of args in one transaction.
+	@param query string
+	@param args table - list of args tables
+	@param callback function|nil - see CreateTransaction
+]]--
 function DRIVER:QueryMany( query, args, callback )
 
-	local queries = { TeraLib.db.dataTypes[ self.dbType ].beginWord }
+	local tr = self:CreateTransaction()
 	for _, row in ipairs( args ) do
-		table.insert( queries, self:BuildQuery( query, row ) .. ';' )
+		tr:AddQuery( query, row )
 	end
-	table.insert( queries, 'COMMIT;' )
 
-	local queryString = table.concat( queries, ' ' )
-
-	self:KAQuery( queryString, nil, callback )
+	tr:Start( callback )
 
 end
 
