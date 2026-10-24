@@ -47,18 +47,18 @@ local DLABEL = baseclass.Get( 'DLabel' )
 
 local PANEL = {}
 
--- Button drawing types
+-- Button drawing types, the color is set by Paint with surface.SetDrawColor
 local BUTTON_TYPES = {
 	-- Standard button (filled)
 	{
 		paint = function( self, w, h )
-			draw.RoundedBox( 0, 0, 0, w, h, self.color )
+			surface.DrawRect( 0, 0, w, h )
 		end,
 		hover = function( self, w, h )
-			draw.RoundedBox( 0, 0, 0, w, h, self.hoverColor )
+			surface.DrawRect( 0, 0, w, h )
 		end,
 		selection = function( self, w, h )
-			draw.RoundedBox( 0, 0, 0, w, h, self.selectionColor )
+			surface.DrawRect( 0, 0, w, h )
 		end
 	},
 	-- Outlined button (no fill)
@@ -270,7 +270,7 @@ function PANEL:Init()
 	self.select = false
 
 	self.color = TeraLib.vgui.appearance.button
-	self.hoverColor = TeraLib.vgui.appearance.buttonHover
+	-- No hoverColor: the hover is calculated from the current color, see TeraLib.util.HoverColor
 	self.fractionColor = TeraLib.vgui.appearance.accent
 	self.selectionColor = TeraLib.vgui.appearance.active
 
@@ -290,7 +290,7 @@ end
 		- dock: number
 		- dockMargin: table {l, t, r, b}
 		- buttonColor: Color - base background color
-		- hoverColor: Color - color when hovered
+		- hoverColor: Color - color when hovered, TeraLib.util.HoverColor of buttonColor by default
 		- fractionColor: Color - color for the fraction animation
 		- selectColor: Color - color for the 'select' overlay state
 		- DoClick: function(self) - called on click (sound is played automatically)
@@ -464,16 +464,19 @@ function PANEL:Paint( w, h )
 	local outlined = self:isOutlined()
 	local buttonType = BUTTON_TYPES[ outlined and TYPE_OUTLINED or TYPE_FILLED ]
 
-	if self:IsHovered() then
-		surface.SetDrawColor( self.hoverColor )
+	local hovered = self:IsHovered()
+
+	if hovered then
+		surface.SetDrawColor( self.hoverColor or TeraLib.util.HoverColor( self.color ) )
 		buttonType.hover( self, w, h )
 	else
 		surface.SetDrawColor( self.color )
 		buttonType.paint( self, w, h )
 	end
 
+	-- The selection is hovered too, otherwise it would cover the hover
 	if self.select then
-		surface.SetDrawColor( self.selectionColor )
+		surface.SetDrawColor( hovered and TeraLib.util.HoverColor( self.selectionColor ) or self.selectionColor )
 		buttonType.selection( self, w, h )
 	end
 

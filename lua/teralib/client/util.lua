@@ -112,4 +112,23 @@ function TeraLib.util.InvertColor( color )
 	return Color( MAX_COLOR_COMPONENT - color.r, MAX_COLOR_COMPONENT - color.g, MAX_COLOR_COMPONENT - color.b )
 end
 
+--[[
+	Hover color of any element: the color shifted as buttonHover of the theme is shifted from button,
+	so a default button gets exactly buttonHover and colored elements keep their tint.
+	Called only for the hovered element, so a new Color per frame is cheap.
+	@param color Color
+	@return Color - alpha is kept
+]]--
+function TeraLib.util.HoverColor( color )
+
+	local app = TeraLib.vgui.appearance
+	return Color(
+		math.Clamp( color.r + app.buttonHover.r - app.button.r, 0, MAX_COLOR_COMPONENT ),
+		math.Clamp( color.g + app.buttonHover.g - app.button.g, 0, MAX_COLOR_COMPONENT ),
+		math.Clamp( color.b + app.buttonHover.b - app.button.b, 0, MAX_COLOR_COMPONENT ),
+		color.a
+	)
+
+end
+
 TeraLib.SetReady( 'util' )

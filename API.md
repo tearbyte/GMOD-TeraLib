@@ -466,6 +466,7 @@ TeraLib.notify.Kill( 'MyAddon.Load' )
 | `TeraLib.util.WrapText( text, maxWidth, font )` | Разбивает текст на строки по ширине. Учитывает `\n`. Ширины слов кэшируются по шрифту. Возвращает массив строк |
 | `TeraLib.util.ClearWrapCache( [font] )` | Сбрасывает кэш ширин слов для шрифта или целиком |
 | `TeraLib.util.InvertColor( color )` | Возвращает инвертированный цвет (без альфы) |
+| `TeraLib.util.HoverColor( color )` | Цвет при наведении для элемента любого цвета: `color`, сдвинутый так же, как `buttonHover` темы сдвинут от `button` (альфа сохраняется). Обычная кнопка получает ровно `buttonHover`, покрашенные и выбранные элементы сохраняют свой оттенок. Используется всеми компонентами, у которых цвет наведения не задан явно |
 | Фаза `util` | Модуль загружен — `TeraLib.OnReady( 'util', id, fn )` |
 
 При смене разрешения (`OnScreenSizeChanged`) значения пересчитываются и вызывается хук `TeraLib.vgui.Reload`.
@@ -538,7 +539,7 @@ end
 | `surfaceAlt` | `Color` | Альтернативная поверхность: шапка и чётные строки ListView |
 | `text` | `Color` | Текст всех компонентов: Label, кнопки, ListView, ComboBox, TextEntry, уведомления, многострочный текст. Если компоненту задан свой фон (`color`), его текст — инверсия этого фона |
 | `button` | `Color` | Цвет кнопки |
-| `buttonHover` | `Color` | Цвет кнопки при наведении |
+| `buttonHover` | `Color` | Цвет кнопки при наведении. Его сдвиг от `button` задаёт подсветку всех элементов, см. `TeraLib.util.HoverColor` |
 | `accent` | `Color` | Акцент: анимация кнопок, позиция прокрутки |
 | `active` | `Color` | Цвет активного/выбранного элемента |
 | `scrollTrack` | `Color` | Дорожка полосы прокрутки |
@@ -685,7 +686,7 @@ end )
 | `dockMargin` | `{l, t, r, b}` | Внешние отступы |
 | `dockPadding` | `{l, t, r, b}` | Внутренние отступы |
 | `buttonColor` | `Color` | Базовый цвет фона |
-| `hoverColor` | `Color` | Цвет при наведении |
+| `hoverColor` | `Color` | Цвет при наведении (по умолчанию `TeraLib.util.HoverColor( buttonColor )`). Выбранная кнопка (`select`) при наведении подсвечивается так же |
 | `fractionColor` | `Color` | Цвет анимационного оверлея |
 | `selectColor` | `Color` | Цвет состояния «выбрано» |
 | `DoClick` | `function(self)` | Обработчик клика (звук проигрывается автоматически) |
@@ -775,14 +776,14 @@ end )
 | `pos` | `{x, y}` | Позиция |
 | `lineBkgColor` | `Color` | Фон дорожки скроллбара |
 | `buttonColor` | `Color` | Цвет кнопок вверх/вниз |
-| `buttonHoverColor` | `Color` | Цвет кнопок при наведении |
+| `buttonHoverColor` | `Color` | Цвет кнопок при наведении (по умолчанию `TeraLib.util.HoverColor( buttonColor )`). Ползунок при наведении тоже подсвечивается |
 | `gripColor` | `Color` | Цвет ручки скроллбара |
 | `fractionColor` | `Color` | Цвет индикатора позиции (`showPos`) |
 | `showPos` | `boolean` | Рисовать заливку на дорожке, отражающую позицию скролла |
 
 #### `TeraLib.vgui.StyleScrollbar( scrollbar [, colors] )`
 
-Применяет оформление TeraLib к вертикальному скроллбару (`DVScrollBar`). Используется ScrollPanel и ListView, подходит и для скроллбаров стандартных панелей. `colors` — необязательная таблица `{ track, button, buttonHover, grip }`, отсутствующие ключи берутся из темы.
+Применяет оформление TeraLib к вертикальному скроллбару (`DVScrollBar`). Используется ScrollPanel и ListView, подходит и для скроллбаров стандартных панелей. `colors` — необязательная таблица `{ track, button, buttonHover, grip }`, отсутствующие ключи берутся из темы, `buttonHover` без него считается через `TeraLib.util.HoverColor`.
 
 ```lua
 TeraLib.vgui.StyleScrollbar( myScrollPanel:GetVBar() )
@@ -865,10 +866,10 @@ TeraLib.vgui.StyleScrollbar( myScrollPanel:GetVBar() )
 | `color` | `Color` | Фон панели, текст тогда — его инверсия (по умолчанию `text` темы) |
 | `textColor` | `Color` | Цвет текста заголовка и ячеек, перекрывает инверсию от `color` |
 | `headerColor` | `Color` | Фон заголовка (по умолчанию `surfaceAlt`) |
-| `headerHoverColor` | `Color` | Фон заголовка при наведении |
+| `headerHoverColor` | `Color` | Фон заголовка при наведении (по умолчанию `TeraLib.util.HoverColor` от его цвета) |
 | `lineColor` | `Color` | Цвет нечётных строк (по умолчанию `surface`) |
 | `altLineColor` | `Color` | Цвет чётных строк (по умолчанию `surfaceAlt`) |
-| `hoverColor` | `Color` | Цвет строки при наведении |
+| `hoverColor` | `Color` | Цвет строки при наведении (по умолчанию `TeraLib.util.HoverColor` от цвета строки, так что подсвечиваются и выбранные строки) |
 | `selectionColor` | `Color` | Цвет выбранной строки |
 | `headerHeight` | `number` | Высота заголовка (в экранных пикселях) |
 | `lineHeight` | `number` | Высота строки (в экранных пикселях) |

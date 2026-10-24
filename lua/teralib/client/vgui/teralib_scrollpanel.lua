@@ -32,7 +32,8 @@ function TeraLib.vgui.StyleScrollbar( scrollbar, colors )
 
 	local trackColor = colors.track or app.scrollTrack
 	local buttonColor = colors.button or app.button
-	local buttonHoverColor = colors.buttonHover or app.buttonHover
+	-- Calculated from buttonColor if not given, see TeraLib.util.HoverColor
+	local buttonHoverColor = colors.buttonHover
 	local gripColor = colors.grip or app.scrollGrip
 
 	function scrollbar:Paint( w, h )
@@ -42,16 +43,15 @@ function TeraLib.vgui.StyleScrollbar( scrollbar, colors )
 	scrollbar.btnUp:SetImage( 'icon16/bullet_arrow_up.png' )
 	scrollbar.btnDown:SetImage( 'icon16/bullet_arrow_down.png' )
 
-	function scrollbar.btnUp:Paint( w, h )
-		draw.RoundedBox( 0, 0, 0, w, h, self:IsHovered() and buttonHoverColor or buttonColor )
+	local function paintButton( button, w, h )
+		draw.RoundedBox( 0, 0, 0, w, h, button:IsHovered() and ( buttonHoverColor or TeraLib.util.HoverColor( buttonColor ) ) or buttonColor )
 	end
 
-	function scrollbar.btnDown:Paint( w, h )
-		draw.RoundedBox( 0, 0, 0, w, h, self:IsHovered() and buttonHoverColor or buttonColor )
-	end
+	scrollbar.btnUp.Paint = paintButton
+	scrollbar.btnDown.Paint = paintButton
 
 	function scrollbar.btnGrip:Paint( w, h )
-		draw.RoundedBox( 0, 0, 0, w, h, gripColor )
+		draw.RoundedBox( 0, 0, 0, w, h, self:IsHovered() and TeraLib.util.HoverColor( gripColor ) or gripColor )
 	end
 
 end

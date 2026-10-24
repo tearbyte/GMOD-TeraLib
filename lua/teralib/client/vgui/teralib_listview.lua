@@ -42,8 +42,8 @@ local function applyStyleToColumn( column, listView )
 
 	function header:Paint( w, h )
 		local color = listView.headerColor
-		if self:IsHovered() then color = listView.headerHoverColor end
 		if self:IsDown() then color = listView.selectionColor end
+		if self:IsHovered() then color = listView.headerHoverColor or TeraLib.util.HoverColor( color ) end
 
 		draw.RoundedBox( 0, 0, 0, w, h, color )
 	end
@@ -68,8 +68,9 @@ local function applyStyleToLine( line, listView )
 		-- m_bAlt is set by DListView:DataLayout based on visible position.
 		-- m_bSelected is the AccessorFunc-backed field for selection state.
 		local color = self.m_bAlt and listView.altLineColor or listView.lineColor
-		if self:IsHovered() then color = listView.hoverColor end
 		if self.m_bSelected then color = listView.selectionColor end
+		-- Hovered over its own color, so selected rows show the hover too
+		if self:IsHovered() then color = listView.hoverColor or TeraLib.util.HoverColor( color ) end
 
 		draw.RoundedBox( 0, 0, 0, w, h, color )
 	end
@@ -91,10 +92,9 @@ function PANEL:Init()
 
 	self.bgColor = TeraLib.vgui.appearance.surface
 	self.headerColor = TeraLib.vgui.appearance.surfaceAlt
-	self.headerHoverColor = TeraLib.vgui.appearance.buttonHover
 	self.lineColor = TeraLib.vgui.appearance.surface
 	self.altLineColor = TeraLib.vgui.appearance.surfaceAlt
-	self.hoverColor = TeraLib.vgui.appearance.buttonHover
+	-- No hoverColor and headerHoverColor: the hover is calculated from the current color, see TeraLib.util.HoverColor
 	self.selectionColor = TeraLib.vgui.appearance.active
 	self.lineFont = TeraLib.vgui.DEFAULT_FONT
 	self.textColor = TeraLib.vgui.appearance.text
@@ -118,10 +118,10 @@ end
 		- color: Color - panel background, the text is inverted from it
 		- textColor: Color - text of the header and the cells, the theme text by default
 		- headerColor: Color
-		- headerHoverColor: Color
+		- headerHoverColor: Color - TeraLib.util.HoverColor of the header color by default
 		- lineColor: Color - color of odd rows
 		- altLineColor: Color - color of even rows
-		- hoverColor: Color - color when row is hovered
+		- hoverColor: Color - color when row is hovered, TeraLib.util.HoverColor of the row color by default
 		- selectionColor: Color - color when row is selected
 		- headerHeight: number - in screen units (already scaled)
 		- lineHeight: number - in screen units (already scaled)

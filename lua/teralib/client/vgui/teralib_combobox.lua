@@ -80,7 +80,7 @@ end
 	@param h number - panel height
 ]]--
 function PANEL:Paint( w, h )
-	draw.RoundedBox( 0, 0, 0, w, h, self.bgColor )
+	draw.RoundedBox( 0, 0, 0, w, h, self:IsHovered() and TeraLib.util.HoverColor( self.bgColor ) or self.bgColor )
 end
 
 --[[
@@ -119,7 +119,7 @@ function PANEL:OpenMenu( ... )
 		option:SetTextColor( textColor )
 
 		function option:Paint( w, h )
-			if self:IsHovered() then draw.RoundedBox( 0, 0, 0, w, h, app.buttonHover ) end
+			if self:IsHovered() then draw.RoundedBox( 0, 0, 0, w, h, TeraLib.util.HoverColor( bgColor ) ) end
 			surface.SetDrawColor( app.background )
 			surface.DrawLine( 0, h - 1, w, h - 1 )
 		end
