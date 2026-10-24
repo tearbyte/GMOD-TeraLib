@@ -92,7 +92,8 @@ end
 
 if SERVER then
 
-	resource.AddWorkshop( TeraLib.WORKSHOP_ID )
+	-- On a listen server it would mount the Workshop copy over the local one of the host
+	if game.IsDedicated() then resource.AddWorkshop( TeraLib.WORKSHOP_ID ) end
 
 	TeraLib.PrintLoad( '' )
 
