@@ -1,10 +1,13 @@
+
 # GMOD TeraLib
+
+[Русская версия](README.ru.md)
 
 An open source Garry's Mod library with unified subsystems for addon development:
 
-- **VGUI** — a set of themeable components (`TeraLibWindow`, `TeraLibColorableButton`, `TeraLibSwitch`, `TeraLibListView`, …) with a shared colour theme the player can customise in the settings window. Themes are stored in the player's local SQLite database through the DB wrapper.
+- **VGUI** — a set of themeable components (`TeraLibWindow`, `TeraLibColorableButton`, `TeraLibSwitch`, `TeraLibSlider`, `TeraLibListView`, …) with a shared colour theme the player can customise in the settings window: one text colour for every component and a hover that keeps the tint of coloured and selected elements. Themes are stored in the player's local SQLite database through the DB wrapper.
 - **Lang** — shared (client + server) localisation with `en` / `ru` / `uk` built in.
-- **DB** — a database wrapper with a single API over SQLite and MySQL (MySQLoo is picked automatically when installed), with transactions on both drivers. A built-in SQLite instance is always available on both client and server as `TeraLib.db:Get( 'SQLite' )`.
+- **DB** — a database wrapper with a single API over SQLite and MySQL (MySQLoo is picked automatically when installed), with transactions on both drivers. A built-in SQLite instance is always available on both client and server as `TeraLib.db:Get( 'SQLite' )`, and `TeraLib.db:GetDefaultDB()` gives a database shared by every TeraLib addon (a registered `DefaultDB`, the built-in SQLite otherwise).
 - **Logger** — levelled, coloured console logging.
 - **Net** — `TeraLib.net.SendTo` sends a net message to a player, a list of players, players matching a filter function or everyone.
 - **Notify** — chat messages and on-screen notifications that can be sent from the server and are translated on each client with placeholder substitution.
@@ -14,7 +17,7 @@ An open source Garry's Mod library with unified subsystems for addon development
 
 Subscribe on the [Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3013984464) or drop this folder into `garrysmod/addons/`.
 
-The server adds the Workshop item to clients automatically (`resource.AddWorkshop`). For MySQL support, install the [MySQLoo](https://github.com/FredyH/MySQLoo) binary module.
+A dedicated server adds the Workshop item to clients automatically (`resource.AddWorkshop`). A listen server skips it, so the Workshop copy doesn't replace a local one of the host. For MySQL support, install the [MySQLoo](https://github.com/FredyH/MySQLoo) binary module.
 
 ## Quick start
 
