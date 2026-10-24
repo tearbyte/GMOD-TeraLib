@@ -69,7 +69,8 @@ end
 		- buttonSize: number - height of each list button (already scaled)
 		- color: Color - main panel background
 		- listColor: Color - list panel background
-		- canvasColor: Color - canvas background
+		- canvasColor: Color - background of the title strip, surface of the theme by default
+		- contentColor: Color - background under the title where the tabs are, background of the theme by default
 		- selectColor: Color - active button selection color
 ]]--
 function PANEL:SetupFromData( data )
@@ -116,9 +117,17 @@ function PANEL:SetupFromData( data )
 
 	-- Create canvas (content area)
 	self.canvas = vgui.Create( 'DPanel', self )
-	self.canvas:SetBackgroundColor( data.canvasColor or TeraLib.vgui.appearance.surface )
+	self.canvas.titleColor = data.canvasColor or TeraLib.vgui.appearance.surface
+	self.canvas.contentColor = data.contentColor or TeraLib.vgui.appearance.background
 	self.canvas:Dock( FILL )
 	self.canvas:DockMargin( scaleMargin( CANVAS_MARGIN ) )
+
+	-- The title strip on top of the darker content, tabs without their own background get the content color
+	local titleBottomMargin = select( 4, scaleMargin( TITLE_MARGIN ) )
+	function self.canvas:Paint( w, h )
+		draw.RoundedBox( 0, 0, 0, w, h, self.contentColor )
+		draw.RoundedBox( 0, 0, 0, w, self.title:GetY() + self.title:GetTall() + titleBottomMargin, self.titleColor )
+	end
 
 	self.canvas.title = vgui.Create( 'TeraLibLabel', self.canvas )
 	self.canvas.title:SetupFromData( {

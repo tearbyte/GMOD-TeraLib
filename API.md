@@ -913,7 +913,8 @@ TeraLib.vgui.StyleScrollbar( myScrollPanel:GetVBar() )
 | `buttonSize` | `number` | Высота кнопок в списке |
 | `color` | `Color` | Фон главной панели |
 | `listColor` | `Color` | Фон панели списка |
-| `canvasColor` | `Color` | Фон канваса |
+| `canvasColor` | `Color` | Фон полосы заголовка канваса (по умолчанию `surface` темы) |
+| `contentColor` | `Color` | Фон под заголовком, где лежат вкладки (по умолчанию `background` темы). Вкладкам не нужно рисовать свой фон |
 | `selectColor` | `Color` | Цвет активной кнопки |
 
 #### `SetSheets( buttons )`
