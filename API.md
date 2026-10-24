@@ -197,8 +197,28 @@ TeraLib.lang.Format( { 'MyAddon.Killed', 'Bob', { 'MyAddon.AR2' }, killer = 'Ali
 | `TeraLib.db:GetType()` | Тип драйвера: `TeraLib.db.types.SQLITE` (`1`) или `TeraLib.db.types.MYSQL` (`2`) |
 | `TeraLib.db:Register( name, db )` | Сохраняет экземпляр под именем |
 | `TeraLib.db:Get( name )` | Возвращает сохранённый экземпляр |
+| `TeraLib.db:GetDefaultDB()` | Общая БД для всех аддонов TeraLib: экземпляр, зарегистрированный под `TeraLib.db.DEFAULT_DB`, или встроенный SQLite, если такого нет (см. ниже) |
 | `TeraLib.db.dataTypes` | Таблицы преобразования типов полей для каждого драйвера |
 | `TeraLib.db.BUILTIN_SQLITE` | Имя встроенного экземпляра SQLite: `'SQLite'` |
+| `TeraLib.db.DEFAULT_DB` | Имя общей БД: `'DefaultDB'` |
+
+### Общая БД — `DefaultDB`
+
+Чтобы все аддоны TeraLib работали с одной БД (например, общий MySQL на несколько серверов), зарегистрируйте её под именем `TeraLib.db.DEFAULT_DB` в фазе `loaded`:
+
+```lua
+TeraLib.OnReady( 'loaded', 'MyServer.DefaultDB', function()
+
+	local db = TeraLib.db:New( { host = '127.0.0.1', user = 'root', pass = '', database = 'gmod', port = 3306 } )
+	db:Connect()
+	TeraLib.db:Register( TeraLib.db.DEFAULT_DB, db )
+
+end )
+```
+
+Аддоны получают её через `TeraLib.db:GetDefaultDB()`; если `DefaultDB` не зарегистрирована, возвращается встроенный SQLite.
+
+> Фаза `loaded` достигается ещё при загрузке TeraLib, поэтому `OnReady` вызывает функцию сразу — в порядке загрузки autorun-файлов. Вызывайте `GetDefaultDB` и инициализируйте свои данные не при загрузке файла, а на `InitPostEntity`, когда все autorun-файлы, включая регистрацию `DefaultDB`, уже выполнены.
 
 `config` для MySQL: `{ host, user, pass, database, port }`. SQLite конфиг игнорирует.
 

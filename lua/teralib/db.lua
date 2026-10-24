@@ -2,6 +2,8 @@
 TeraLib.db = {
 	-- Name of the built-in SQLite instance in TeraLib.db:Get
 	BUILTIN_SQLITE = 'SQLite',
+	-- Name of the shared database for all TeraLib addons, see TeraLib.db:GetDefaultDB
+	DEFAULT_DB = 'DefaultDB',
 	registered = {},
 	types = { SQLITE = 1, MYSQL = 2 },
 	-- If we need to transform...
@@ -77,6 +79,11 @@ end
 
 function TeraLib.db:Get( name )
 	return self.registered[ name ]
+end
+
+-- Shared database registered as DEFAULT_DB, the built-in SQLite if there is none
+function TeraLib.db:GetDefaultDB()
+	return self.registered[ self.DEFAULT_DB ] or self.registered[ self.BUILTIN_SQLITE ]
 end
 
 function TeraLib.db:New( dbData )
