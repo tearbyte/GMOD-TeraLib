@@ -45,6 +45,8 @@ local TYPE_COLOR_KEYS = {
 }
 
 TeraLib.vgui.notifications = {} -- [ title ] = notification panel
+-- Data of the notifications that came before the GUI is ready, shown in the vgui phase
+local pendingNotifications = {}
 
 -- Vertical anchor of the stack for its total height, by TeraLib.notify.LAYOUT_*
 local LAYOUT_ANCHORS = {
@@ -455,6 +457,12 @@ end
 ]]--
 function TeraLib.vgui.Notify( data )
 
+	-- The theme, and the layout with it, is loaded asynchronously: earlier notifications wait for it
+	if not TeraLib.IsReady( 'vgui' ) then
+		pendingNotifications[ #pendingNotifications + 1 ] = data
+		return
+	end
+
 	-- A retracting notification is already out of the registry, so a new one slides in instead
 	local existing = data.title ~= nil and TeraLib.vgui.notifications[ data.title ]
 	if IsValid( existing ) then
@@ -511,8 +519,24 @@ end
 ]]--
 function TeraLib.vgui.RemoveNotification( title )
 
+	for i = #pendingNotifications, 1, -1 do
+		if pendingNotifications[ i ].title ~= title then continue end
+		table.remove( pendingNotifications, i )
+	end
+
 	local panel = TeraLib.vgui.notifications[ title ]
 	if not IsValid( panel ) then return end
 	panel:Retract()
 
 end
+
+TeraLib.OnReady( 'vgui', 'TeraLib.vgui.ShowPendingNotifications', function()
+
+	local pending = pendingNotifications
+	pendingNotifications = {}
+
+	for _, data in ipairs( pending ) do
+		TeraLib.vgui.Notify( data )
+	end
+
+end )
