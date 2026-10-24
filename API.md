@@ -839,6 +839,7 @@ TeraLib.vgui.StyleScrollbar( myScrollPanel:GetVBar() )
 | `dock` | `number` | Режим стыковки |
 | `dockMargin` | `{l, t, r, b}` | Внешние отступы |
 | `dockPadding` | `{l, t, r, b}` | Внутренние отступы |
+| `color` | `Color` | Фон (по умолчанию `surface` темы). Текст, курсор и плейсхолдер — `text` темы, при своём фоне — его инверсия. Выделение — `active` |
 | `OnUpdate` | `function(self, value)` | Колбэк при изменении текста (вызывается на каждый символ) |
 
 ---
