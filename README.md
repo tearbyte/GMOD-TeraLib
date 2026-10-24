@@ -2,7 +2,7 @@
 
 An open source Garry's Mod library with unified subsystems for addon development:
 
-- **VGUI** — a set of themeable components (`TeraLibWindow`, `TeraLibColorableButton`, `TeraLibSwitch`, `TeraLibListView`, …) with a shared colour theme the player can customise in the settings window.
+- **VGUI** — a set of themeable components (`TeraLibWindow`, `TeraLibColorableButton`, `TeraLibSwitch`, `TeraLibListView`, …) with a shared colour theme the player can customise in the settings window. Themes are stored in the player's local SQLite database through the DB wrapper.
 - **Lang** — shared (client + server) localisation with `en` / `ru` / `uk` built in.
 - **DB** — a database wrapper with a single API over SQLite and MySQL (MySQLoo is picked automatically when installed), with transactions on both drivers. A built-in SQLite instance is always available on both client and server as `TeraLib.db:Get( 'SQLite' )`.
 - **Logger** — levelled, coloured console logging.

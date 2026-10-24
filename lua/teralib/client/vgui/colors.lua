@@ -1,5 +1,8 @@
 
-local SETTINGS_FILE = 'teralib_settings.json'
+local LEGACY_SETTINGS_FILE = 'teralib_settings.json'
+local THEMES_TABLE = 'teralib_themes'
+-- Row of the theme in use, theme names can't be empty so it never clashes with a user theme
+local CURRENT_THEME_NAME = ''
 local FONT_SIZE_BASE = 18
 local FONT_WEIGHT = 700
 -- A system font: on Linux fontconfig maps Arial to the metric-compatible Liberation Sans.
@@ -29,6 +32,20 @@ local STYLE_KEYS = {
 	'fillStyle',
 	'buttonStyle',
 	'notifyLayout',
+}
+
+-- Theme keys of legacy settings files. The oldest files have them in PascalCase, they are matched with the first letter lowered
+local LEGACY_KEYS = {
+	base = 'background',
+	secondBase = 'surface',
+	buttonColor = 'button',
+	hover = 'buttonHover',
+	fraction = 'accent',
+	selection = 'active',
+	scrollPanelColor = 'scrollTrack',
+	scrollHead = 'scrollGrip',
+	enable = 'switchOn',
+	disable = 'switchOff',
 }
 
 TeraLib.vgui = TeraLib.vgui or {}
@@ -70,63 +87,213 @@ local presetSublime = {
 	notifyLayout = TeraLib.notify.LAYOUT_CENTER,
 }
 
+-- Built-in SQLite instance, cl.db
+local themesDB = TeraLib.db:Get( TeraLib.db.BUILTIN_SQLITE )
+
 --[[
-	Save colors to file
-	@param colors table - { [themeKey] = Color }, missing keys keep the current value
+	Create the themes table and add the columns of theme keys it doesn't have yet,
+	so keys added in newer versions read as NULL in old rows
+	@param callback function
 ]]--
-local function saveColors( colors )
+local function createThemesTable( callback )
 
-	local app = TeraLib.vgui.appearance
+	themesDB:MakeTable( THEMES_TABLE, { { name = 'name', type = 'TEXT', primarykey = true } }, true )
 
-	app.anim = SHUTTER
-	app.presetData.cur = { anim = app.anim }
+	themesDB:Query( 'PRAGMA table_info( ' .. THEMES_TABLE .. ' )', {}, function( columns )
+		local existing = {}
+		for _, column in ipairs( columns ) do
+			existing[ column.name ] = true
+		end
 
-	for _, key in ipairs( THEME_KEYS ) do
-		app[ key ] = colors[ key ] or app[ key ]
-		app.presetData.cur[ key ] = app[ key ]
-	end
+		local tr = themesDB:CreateTransaction()
 
-	for _, key in ipairs( STYLE_KEYS ) do
-		app[ key ] = colors[ key ] or app[ key ]
-		app.presetData.cur[ key ] = app[ key ]
-	end
+		for _, key in ipairs( THEME_KEYS ) do
+			if existing[ key ] then continue end
+			tr:AddQuery( 'ALTER TABLE ' .. THEMES_TABLE .. ' ADD COLUMN ' .. key .. ' TEXT' )
+		end
 
-	file.Write( SETTINGS_FILE, util.TableToJSON( app.presetData, true ) )
+		for _, key in ipairs( STYLE_KEYS ) do
+			if existing[ key ] then continue end
+			tr:AddQuery( 'ALTER TABLE ' .. THEMES_TABLE .. ' ADD COLUMN ' .. key .. ' INTEGER' )
+		end
+
+		tr:Start( callback )
+	end )
 
 end
 
 --[[
-	Load colors from file or set defaults
+	Add a theme row to a transaction, keys missing in the theme are written as NULL
+	@param tr table - transaction from CreateTransaction
+	@param name string
+	@param theme table - { [themeKey] = Color, [styleKey] = number }
 ]]--
-local function reloadColors()
+local function writeTheme( tr, name, theme )
+
+	local columns, values = { 'name' }, { name }
+
+	for _, key in ipairs( THEME_KEYS ) do
+		if theme[ key ] == nil then continue end
+		columns[ #columns + 1 ] = key
+		values[ #values + 1 ] = string.FromColor( theme[ key ] )
+	end
+
+	for _, key in ipairs( STYLE_KEYS ) do
+		if theme[ key ] == nil then continue end
+		columns[ #columns + 1 ] = key
+		values[ #values + 1 ] = tonumber( theme[ key ] )
+	end
+
+	local placeholders = string.rep( '?, ', #values - 1 ) .. '?'
+	tr:AddQuery( 'INSERT OR REPLACE INTO ' .. THEMES_TABLE .. ' ( ' .. table.concat( columns, ', ' ) .. ' ) VALUES ( ' .. placeholders .. ' )', values )
+
+end
+
+--[[
+	Build a theme from a table row, NULL values get the defaults of the Sublime Text 3 theme
+	@param row table
+	@return table
+]]--
+local function rowToTheme( row )
+
+	local theme = { name = row.name }
+
+	for _, key in ipairs( THEME_KEYS ) do
+		local default = presetSublime[ key ]
+		theme[ key ] = row[ key ] and string.ToColor( row[ key ] ) or Color( default.r, default.g, default.b, default.a )
+	end
+
+	for _, key in ipairs( STYLE_KEYS ) do
+		theme[ key ] = tonumber( row[ key ] ) or presetSublime[ key ]
+	end
+
+	return theme
+
+end
+
+--[[
+	Rename the keys of a theme from a legacy settings file to the current ones
+	@param legacy table
+	@return table
+]]--
+local function migrateLegacyTheme( legacy )
+
+	local theme = {}
+	for key, value in pairs( legacy ) do
+		local camelKey = key:sub( 1, 1 ):lower() .. key:sub( 2 )
+		theme[ LEGACY_KEYS[ camelKey ] or camelKey ] = value
+	end
+
+	return theme
+
+end
+
+--[[
+	Move the current and user themes from the legacy settings file to the themes table.
+	The file is deleted only after a successful transaction, otherwise it is tried again on the next load
+	@param callback function
+]]--
+local function migrateLegacyFile( callback )
+
+	if not file.Exists( LEGACY_SETTINGS_FILE, 'DATA' ) then return callback() end
+
+	local data = util.JSONToTable( file.Read( LEGACY_SETTINGS_FILE, 'DATA' ) )
+	if not data then return callback() end
+
+	local tr = themesDB:CreateTransaction()
+	writeTheme( tr, CURRENT_THEME_NAME, migrateLegacyTheme( data.cur ) )
+	for name, theme in pairs( data.presets ) do
+		writeTheme( tr, tostring( name ), migrateLegacyTheme( theme ) )
+	end
+
+	tr:Start( function( _, err )
+		if err then return callback() end
+
+		file.Delete( LEGACY_SETTINGS_FILE )
+		TeraLib.logger:Info( 'vgui', 'Themes are moved from %s to the %s table', LEGACY_SETTINGS_FILE, THEMES_TABLE )
+		callback()
+	end )
+
+end
+
+--[[
+	Apply the rows of the themes table: the current theme to TeraLib.vgui.appearance, the rest as user themes
+	@param rows table
+]]--
+local function applyThemeRows( rows )
 
 	local app = TeraLib.vgui.appearance
 
-	-- Default colors (Sublime Text 3 theme)
-	for _, key in ipairs( THEME_KEYS ) do
-		local color = presetSublime[ key ]
-		app[ key ] = Color( color.r, color.g, color.b, color.a )
+	app.anim = SHUTTER
+	app.presetData = { presets = {} }
+
+	local current = {}
+	for _, row in ipairs( rows ) do
+		if row.name == CURRENT_THEME_NAME then
+			current = row
+			continue
+		end
+
+		app.presetData.presets[ row.name ] = rowToTheme( row )
 	end
+
+	local theme = rowToTheme( current )
+
+	for _, key in ipairs( THEME_KEYS ) do
+		app[ key ] = theme[ key ]
+	end
+
+	for _, key in ipairs( STYLE_KEYS ) do
+		app[ key ] = theme[ key ]
+	end
+
+end
+
+--[[
+	Apply colors and save them with the user themes to the themes table
+	@param colors table - { [themeKey] = Color }, missing keys keep the current value
+	@param callback function|nil - callback( results, err ) once saved
+]]--
+local function saveColors( colors, callback )
+
+	local app = TeraLib.vgui.appearance
+
 	app.anim = SHUTTER
 
-	-- Default styles, also from the Sublime Text 3 theme
-	for _, key in ipairs( STYLE_KEYS ) do
-		app[ key ] = presetSublime[ key ]
-	end
-
-	-- Load from file if it exists
-	if not file.Exists( SETTINGS_FILE, 'DATA' ) then return end
-
-	local data = util.JSONToTable( file.Read( SETTINGS_FILE, 'DATA' ) )
-	if not data then return end
-
 	for _, key in ipairs( THEME_KEYS ) do
-		app[ key ] = data.cur[ key ] or app[ key ]
+		app[ key ] = colors[ key ] or app[ key ]
 	end
+
 	for _, key in ipairs( STYLE_KEYS ) do
-		app[ key ] = data.cur[ key ] or app[ key ]
+		app[ key ] = colors[ key ] or app[ key ]
 	end
-	app.presetData = data
+
+	local tr = themesDB:CreateTransaction()
+	tr:AddQuery( 'DELETE FROM ' .. THEMES_TABLE )
+	writeTheme( tr, CURRENT_THEME_NAME, app )
+	for name, theme in pairs( app.presetData.presets ) do
+		writeTheme( tr, name, theme )
+	end
+
+	tr:Start( callback )
+
+end
+
+--[[
+	Load colors and user themes from the themes table, the current theme defaults to Sublime Text 3.
+	Creates or updates the table and migrates a legacy settings file first
+	@param callback function|nil - called once the colors are loaded
+]]--
+local function reloadColors( callback )
+
+	createThemesTable( function()
+		migrateLegacyFile( function()
+			themesDB:Query( 'SELECT * FROM ' .. THEMES_TABLE, {}, function( rows )
+				applyThemeRows( rows )
+				if callback then callback() end
+			end )
+		end )
+	end )
 
 end
 

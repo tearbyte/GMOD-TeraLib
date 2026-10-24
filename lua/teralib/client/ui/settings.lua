@@ -109,9 +109,12 @@ end
 
 local function applyTheme( colors )
 
-	TeraLib.vgui.SaveColors( colors )
-	hook.Run( 'TeraLib.vgui.Reload' )
-	TeraLib.vgui.ShowSettings( TeraLib.lang.GetPhrase( 'TeraLib.vgui' ) )
+	-- Saving and reloading are asynchronous, the settings are shown again once the GUI is rebuilt
+	TeraLib.vgui.SaveColors( colors, function()
+		hook.Run( 'TeraLib.vgui.Reload', function()
+			TeraLib.vgui.ShowSettings( TeraLib.lang.GetPhrase( 'TeraLib.vgui' ) )
+		end )
+	end )
 
 end
 

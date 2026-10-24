@@ -17,19 +17,24 @@ list.Set( 'DesktopWindows', 'teralib', {
 	init = TeraLib.vgui.ShowSettings
 } )
 
-local function loadGUI()
+--[[
+	Load the theme and rebuild the GUI. Colors are read from the DB asynchronously, so the GUI is built a few frames later
+	@param callback function|nil - called once the GUI is rebuilt
+]]--
+local function loadGUI( callback )
 
-	TeraLib.vgui.ReloadColors()
+	TeraLib.vgui.ReloadColors( function()
+		for i = 1, #TeraLib.vgui.windows do
+			local wind = TeraLib.vgui.windows[ i ]
+			if ispanel( wind ) then wind:Remove() end
+			TeraLib.vgui.windows[ i ] = nil
+		end
 
-	for i = 1, #TeraLib.vgui.windows do
-		local wind = TeraLib.vgui.windows[ i ]
-		if ispanel( wind ) then wind:Remove() end
-		TeraLib.vgui.windows[ i ] = nil
-	end
+		TeraLib.vgui.settings = TeraLib.vgui.SettingsWindow()
 
-	TeraLib.vgui.settings = TeraLib.vgui.SettingsWindow()
-
-	TeraLib.SetReady( 'vgui' )
+		TeraLib.SetReady( 'vgui' )
+		if callback then callback() end
+	end )
 
 end
 
@@ -45,7 +50,8 @@ local function unifiedThink()
 end
 
 concommand.Add( 'teralib_settings', TeraLib.vgui.ShowSettings )
-concommand.Add( 'teralib_reload_gui', loadGUI )
+-- Console command passes the player as the first argument, it isn't a callback
+concommand.Add( 'teralib_reload_gui', function() loadGUI() end )
 
 hook.Add( 'Think', 'TeraLib.vgui.UnifiedThink', unifiedThink )
 hook.Add( 'InitPostEntity', 'TeraLib.vgui.ReloadGUI', loadGUI )
