@@ -84,6 +84,20 @@ local function copyTheme( source )
 
 end
 
+--[[
+	Set the text color of every descendant that has text.
+	@param panel Panel
+	@param color Color
+]]--
+local function applyTextColor( panel, color )
+
+	for _, child in ipairs( panel:GetChildren() ) do
+		if child.SetTextColor then child:SetTextColor( color ) end
+		applyTextColor( child, color )
+	end
+
+end
+
 local function isUserTheme( theme )
 	return theme ~= nil and TeraLib.vgui.appearance.presetData.presets[ theme.name ] == theme
 end
@@ -217,11 +231,20 @@ local function buildPreview( parent, colors )
 		draw.RoundedBox( 0, 0, 0, w, h, colors.background )
 	end
 
-	-- Switch recolors itself only while its knob moves
+	local appliedTextColor
+
 	function preview:Think()
+		-- Switch recolors itself only while its knob moves
 		for _, switch in ipairs( switches ) do
 			switch:updateActiveColor()
 		end
+
+		-- Labels copy their text color when it's set, the edited one is given to every text again on change
+		local text = colors.text
+		if appliedTextColor and appliedTextColor.r == text.r and appliedTextColor.g == text.g and appliedTextColor.b == text.b and appliedTextColor.a == text.a then return end
+
+		appliedTextColor = copyColor( text )
+		applyTextColor( self, text )
 	end
 
 	local function previewButton( card, phrase, extra )
