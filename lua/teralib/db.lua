@@ -86,6 +86,18 @@ function TeraLib.db:GetDefaultDB()
 	return self.registered[ self.DEFAULT_DB ] or self.registered[ self.BUILTIN_SQLITE ]
 end
 
+--[[
+	Register the shared database returned by GetDefaultDB, in the db phase.
+	Connecting it and moving the data of the addons from the built-in SQLite is up to the developer
+	@param db table - instance from TeraLib.db:New
+]]--
+function TeraLib.db:RegisterDefaultDB( db )
+
+	self:Register( self.DEFAULT_DB, db )
+	TeraLib.logger:Info( 'DB', 'The default database is registered' )
+
+end
+
 function TeraLib.db:New( dbData )
 	return self.activeDriver:New( dbData )
 end
@@ -127,3 +139,5 @@ TeraLib.PrintLoad( 'SQL driver type loaded: ' .. ( TeraLib.db:GetType() == TeraL
 local builtinDB = sqliteDriver:New()
 builtinDB:Connect()
 TeraLib.db:Register( TeraLib.db.BUILTIN_SQLITE, builtinDB )
+
+TeraLib.SetReady( 'db' )

@@ -56,6 +56,7 @@ end
 local READY_HOOKS = {
 	loaded = 'TeraLib.Loaded',
 	lang = 'TeraLib.lang.Ready',
+	db = 'TeraLib.db.Ready',
 	util = 'TeraLib.util.Ready',
 	vgui = 'TeraLib.vgui.Ready',
 }
