@@ -12,7 +12,20 @@ local SETTINGS_HEIGHT = 800
 local ABOUT_TEXT_PADDING = 10
 local ABOUT_ICON = 'icon16/information.png'
 local ABOUT_WIKI_ICON = 'icon16/book_open.png'
-local WIKI_URL = 'https://steamcommunity.com/sharedfiles/filedetails/?id=3827099432'
+local WORKSHOP_URL = 'https://steamcommunity.com/sharedfiles/filedetails/?id='
+local WIKI_WORKSHOP_ID = '3827099432'
+local SEE_ALSO_ICON = 'icon16/plugin_link.png'
+local SEE_ALSO_TITLE_SIZE = 22
+local SEE_ALSO_CARD_ROWS = 3 -- The title and two lines of the description
+local SEE_ALSO_BUTTON_WIDTH = 180
+local ALIGNMENT_TOP_LEFT = 7
+
+-- Our addons built on TeraLib. global is the table the addon defines once it's loaded
+local SEE_ALSO_ADDONS = {
+	{ name = 'TeraLib.SeeAlso.Wiki', description = 'TeraLib.SeeAlso.Wiki.Description', workshopId = WIKI_WORKSHOP_ID, global = 'TeraLibWiki' },
+	{ name = 'TeraLib.SeeAlso.Selector', description = 'TeraLib.SeeAlso.Selector.Description', workshopId = '3827098662', global = 'TeraLibPMS' },
+	{ name = 'TeraLib.SeeAlso.SkinBlacklist', description = 'TeraLib.SeeAlso.SkinBlacklist.Description', workshopId = '3006392625', global = 'SSB' },
+}
 local APPEARANCE_ICON = 'icon16/palette.png'
 local PREVIEW_WIDTH = 320
 local PREVIEW_CARD_ROWS = 4
@@ -898,6 +911,79 @@ function TeraLib.vgui.ShowSettings( page )
 
 end
 
+local function buildSeeAlsoPanel()
+
+	local app = TeraLib.vgui.appearance
+	local pad = TeraLib.util.ScrW( PAGE_PADDING )
+	local rowHeight = TeraLib.util.ScrH( ROW_HEIGHT )
+
+	local panel = vgui.Create( 'DPanel' )
+	panel:DockPadding( pad, pad, pad, pad )
+
+	function panel:Paint( w, h )
+		draw.RoundedBox( 0, 0, 0, w, h, app.background )
+	end
+
+	TeraLib.vgui.Label( {
+		parent = panel,
+		dock = TOP,
+		size = { x = 0, y = rowHeight },
+		dockMargin = { 0, 0, 0, pad },
+		text = TeraLib.lang.GetPhrase( 'TeraLib.SeeAlso.Intro' ),
+	} )
+
+	local scroll = TeraLib.vgui.ScrollPanel( { parent = panel, dock = FILL } )
+
+	for _, addon in ipairs( SEE_ALSO_ADDONS ) do
+		local installed = _G[ addon.global ] ~= nil
+
+		local card = vgui.Create( 'DPanel', scroll )
+		card:Dock( TOP )
+		card:DockMargin( 0, 0, 0, pad )
+		card:DockPadding( pad, pad, pad, pad )
+		card:SetTall( rowHeight * SEE_ALSO_CARD_ROWS + pad * 2 )
+		scroll:AddItem( card )
+
+		function card:Paint( w, h )
+			draw.RoundedBox( 0, 0, 0, w, h, app.surface )
+		end
+
+		local side = vgui.Create( 'DPanel', card )
+		side:Dock( RIGHT )
+		side:SetWide( TeraLib.util.ScrW( SEE_ALSO_BUTTON_WIDTH ) )
+		side:DockMargin( pad, 0, 0, 0 )
+		side:SetPaintBackground( false )
+
+		TeraLib.vgui.ColorableButton( {
+			parent = side,
+			dock = BOTTOM,
+			size = { x = 0, y = rowHeight },
+			text = TeraLib.lang.GetPhrase( installed and 'TeraLib.SeeAlso.Installed' or 'TeraLib.SeeAlso.Open' ),
+			disable = installed,
+			DoClick = function() gui.OpenURL( WORKSHOP_URL .. addon.workshopId ) end,
+		} )
+
+		TeraLib.vgui.Label( {
+			parent = card,
+			dock = TOP,
+			size = { x = 0, y = rowHeight },
+			font = TeraLib.vgui.GetFont( SEE_ALSO_TITLE_SIZE ),
+			text = TeraLib.lang.GetPhrase( addon.name ),
+		} )
+
+		local description = TeraLib.vgui.Label( {
+			parent = card,
+			dock = FILL,
+			alignment = ALIGNMENT_TOP_LEFT,
+			text = TeraLib.lang.GetPhrase( addon.description ),
+		} )
+		description:SetWrap( true )
+	end
+
+	return panel
+
+end
+
 TeraLib.OnReady( 'vgui', 'TeraLib.vgui.InitSettingsCategories', function()
 
 	local aboutPanel = vgui.Create( 'DPanel' )
@@ -913,7 +999,7 @@ TeraLib.OnReady( 'vgui', 'TeraLib.vgui.InitSettingsCategories', function()
 		icon = ABOUT_WIKI_ICON,
 		DoClick = function()
 			if TeraLibWiki then return TeraLibWiki.Open() end
-			gui.OpenURL( WIKI_URL )
+			gui.OpenURL( WORKSHOP_URL .. WIKI_WORKSHOP_ID )
 		end,
 	} )
 
@@ -934,5 +1020,6 @@ TeraLib.OnReady( 'vgui', 'TeraLib.vgui.InitSettingsCategories', function()
 
 	TeraLib.vgui.settings:AddCategory( TeraLib.lang.GetPhrase( 'TeraLib.About' ), aboutPanel, ABOUT_ICON )
 	TeraLib.vgui.settings:AddCategory( TeraLib.lang.GetPhrase( 'TeraLib.vgui' ), buildAppearancePanel(), APPEARANCE_ICON )
+	TeraLib.vgui.settings:AddCategory( TeraLib.lang.GetPhrase( 'TeraLib.SeeAlso' ), buildSeeAlsoPanel(), SEE_ALSO_ICON )
 
 end )
