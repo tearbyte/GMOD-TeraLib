@@ -49,6 +49,10 @@ function TeraLib.vgui.Slider( data )
 	return createFromData( 'TeraLibSlider', data )
 end
 
+function TeraLib.vgui.Category( data )
+	return createFromData( 'TeraLibCategory', data )
+end
+
 function TeraLib.vgui.ListView( data )
 	return createFromData( 'TeraLibListView', data )
 end
