@@ -14,11 +14,12 @@
 ]]--
 
 local PANEL_WIDTH = 1 -- Ignored, the panel is docked
-local PANEL_HEIGHT = 70
 local PANEL_PADDING = 3
 local PANEL_MARGIN = 5
-local LOGO_SIZE = 64
+local LOGO_SIZE = 96
 local CHILD_MARGIN = 3
+-- The logo with its margins and the padding
+local PANEL_HEIGHT = LOGO_SIZE + ( CHILD_MARGIN + PANEL_PADDING ) * 2
 local WORKSHOP_URL = 'https://steamcommunity.com/sharedfiles/filedetails/?id=' .. TeraLib.WORKSHOP_ID
 
 local PANEL = {}
@@ -58,7 +59,6 @@ function PANEL:Init()
 		dock = BOTTOM,
 		dockMargin = { 0, scrH( CHILD_MARGIN ), scrW( CHILD_MARGIN ), scrH( CHILD_MARGIN ) },
 		text = TeraLib.lang.GetPhrase( 'TeraLib.download' ),
-		fractionOnHover = true,
 		DoClick = function() gui.OpenURL( WORKSHOP_URL ) end
 	} )
 
