@@ -28,14 +28,22 @@ local OUTLINED_OVERLAP = 0.51
 local STRIPE_WIDTH = 0.33
 local STRIPE_SPEED = 1.2
 local STRIPE_PERIOD = 1.5
-local FRACTION_ANIM_SPEED = 2
+local FRACTION_ANIM_TIME = 0.5 -- Seconds at the normal animation speed
 local DARKEN_AMOUNT = 20
 local TYPE_FILLED = 1
 local TYPE_OUTLINED = 2
-local DEFAULT_FRACTION_TYPE = 1
-local CLICK_SOUND = 'Weapon_AR2.Empty'
+local FRACTION_STRIPE = 5
+local DEFAULT_HOVER_ON = 1 -- defaultHover of the theme
 local ICON_SIZE_RATIO = 0.7
 local ICON_MATERIAL_FLAGS = 'smooth mips'
+
+-- Click sounds by the clickSound of the theme, 0 is no sound
+TeraLib.vgui.CLICK_SOUNDS = {
+	'Weapon_AR2.Empty',
+	'garrysmod/ui_click.wav',
+	'buttons/lightswitch2.wav',
+	'ui/buttonclick.wav',
+}
 
 -- Windows XP style blocks, relative to the button height
 local BLOCK_WIDTH_RATIO = 0.6
@@ -108,6 +116,33 @@ local function fillRange( count, fraction )
 	return 0, math.min( math.ceil( count * fraction ), count ) - 1
 end
 
+-- Blocks of the fill, the parity of the count kept so the blocks stay centered
+local function centeredCount( count, fraction )
+
+	local filled = math.min( math.ceil( count * fraction ), count )
+	if filled == 0 then return 0 end
+	if ( count - filled ) % 2 == 1 then filled = filled + 1 end
+	return filled
+
+end
+
+-- Index ranges of a fill from both sides to the center: the left one and the right one
+local function sidesRanges( count, fraction )
+
+	local side = math.ceil( centeredCount( count, fraction ) * HALF )
+	return 0, side - 1, count - side, count - 1
+
+end
+
+-- Index range of a fill from the center to both sides
+local function centerRange( count, fraction )
+
+	local filled = centeredCount( count, fraction )
+	local first = ( count - filled ) * HALF
+	return first, first + filled - 1
+
+end
+
 -- Index range of the XP marquee: the blocks under the running stripe, snapped to the grid
 local function marqueeRange( startX, step, count, x, length )
 	return math.max( math.ceil( ( x - startX ) / step ), 0 ), math.min( math.floor( ( x + length - startX ) / step ), count - 1 )
@@ -152,12 +187,27 @@ local BUTTON_PAINTS = {
 	-- 2: Sides to center
 	function( self, w, h )
 
+		if isBlockFill( self ) then
+			local startX, padding, width, step, count = blockLayout( w, h )
+			local leftFirst, leftLast, rightFirst, rightLast = sidesRanges( count, self.fraction )
+			drawBlocks( startX, padding, width, step, leftFirst, leftLast, h )
+			drawBlocks( startX, padding, width, step, rightFirst, rightLast, h )
+			return
+		end
+
 		draw.RoundedBox( 0, 0, 0, w * HALF * self.fraction, h, self.fractionColor )
 		draw.RoundedBox( 0, w * ( 1 - self.fraction * HALF ), 0, w * HALF * self.fraction, h, self.fractionColor )
 
 	end,
 	-- 3: Center to sides
 	function( self, w, h )
+
+		if isBlockFill( self ) then
+			local startX, padding, width, step, count = blockLayout( w, h )
+			local first, last = centerRange( count, self.fraction )
+			drawBlocks( startX, padding, width, step, first, last, h )
+			return
+		end
 
 		draw.RoundedBox( 0, w * HALF, 0, w * HALF * self.fraction, h, self.fractionColor )
 		draw.RoundedBox( 0, w * HALF * ( 1 - self.fraction ) + 1, 0, ( w + 1 ) * HALF * self.fraction, h, self.fractionColor )
@@ -205,10 +255,18 @@ local BUTTON_TRANSPARENT_PAINTS = {
 	-- 2: Sides to center
 	function( self, w, h )
 
-		surface.DrawLine( 0, 0, w * HALF * self.fraction, 0 )
-		surface.DrawLine( 0, h - 1, w * OUTLINED_OVERLAP * self.fraction, h - 1 )
-		surface.DrawLine( w, 0, w * ( 1 - OUTLINED_OVERLAP * self.fraction ), 0 )
-		surface.DrawLine( w, h - 1, w * ( 1 - HALF * self.fraction ), h - 1 )
+		if isBlockFill( self ) then
+			local startX, _, width, step, count = blockLayout( w, h, 0 )
+			local leftFirst, leftLast, rightFirst, rightLast = sidesRanges( count, self.fraction )
+			drawDashes( startX, width, step, leftFirst, leftLast, h )
+			drawDashes( startX, width, step, rightFirst, rightLast, h )
+		else
+			surface.DrawLine( 0, 0, w * HALF * self.fraction, 0 )
+			surface.DrawLine( 0, h - 1, w * OUTLINED_OVERLAP * self.fraction, h - 1 )
+			surface.DrawLine( w, 0, w * ( 1 - OUTLINED_OVERLAP * self.fraction ), 0 )
+			surface.DrawLine( w, h - 1, w * ( 1 - HALF * self.fraction ), h - 1 )
+		end
+
 		if self.fraction == 0 then return end
 		surface.DrawLine( 0, 0, 0, h )
 		surface.DrawLine( w - 1, 0, w - 1, h )
@@ -217,10 +275,17 @@ local BUTTON_TRANSPARENT_PAINTS = {
 	-- 3: Center to sides
 	function( self, w, h )
 
-		surface.DrawLine( w * HALF, 0, w * HALF * ( 1 - self.fraction ), 0 )
-		surface.DrawLine( w * HALF, h - 1, w * HALF * ( 1 - self.fraction ), h - 1 )
-		surface.DrawLine( w * HALF, h - 1, w * HALF + w * HALF * self.fraction, h - 1 )
-		surface.DrawLine( w * HALF, 0, w * HALF + w * HALF * self.fraction, 0 )
+		if isBlockFill( self ) then
+			local startX, _, width, step, count = blockLayout( w, h, 0 )
+			local first, last = centerRange( count, self.fraction )
+			drawDashes( startX, width, step, first, last, h )
+		else
+			surface.DrawLine( w * HALF, 0, w * HALF * ( 1 - self.fraction ), 0 )
+			surface.DrawLine( w * HALF, h - 1, w * HALF * ( 1 - self.fraction ), h - 1 )
+			surface.DrawLine( w * HALF, h - 1, w * HALF + w * HALF * self.fraction, h - 1 )
+			surface.DrawLine( w * HALF, 0, w * HALF + w * HALF * self.fraction, 0 )
+		end
+
 		if self.fraction ~= 1 then return end
 		surface.DrawLine( 0, 0, 0, h )
 		surface.DrawLine( w - 1, 0, w - 1, h )
@@ -298,7 +363,8 @@ end
 		- noBgColor: boolean - true outlined, false filled, the button style of the theme if omitted
 		- buttonStyle: number - BASIC or TRANSPARENT, overrides the theme button style when noBgColor is omitted
 		- fractionType: number 1..5 - animation style for the fraction overlay
-		- fractionOnHover: boolean - animate fraction in/out based on hover
+		- fractionOnHover: boolean - animate fraction in/out based on hover, with the hover animation of the theme if fractionType is omitted.
+		  defaultHover of the theme if omitted, false with an explicit fractionType
 		- type: number - 1 filled, >1 outlined fraction draw, follows the button style if omitted
 		- think: function(self) - custom Think hook
 		- icon: string|IMaterial - square icon on the left side, the text is shifted past it
@@ -333,13 +399,8 @@ function PANEL:SetupFromData( data )
 	self.noBgColor = data.noBgColor
 	self.fractionDrawType = data.type
 	self.fractionType = data.fractionType
-	self.fractionOnHover = data.fractionOnHover or false
-
-	-- Auto-set fractionType if fractionOnHover is enabled
-	if not self.fractionType and self.fractionOnHover then
-		self.fractionType = DEFAULT_FRACTION_TYPE
-	end
-
+	-- nil follows defaultHover of the theme
+	self.fractionOnHover = data.fractionOnHover
 
 	if data.think then self.customThink = data.think end
 	if data.icon then self:SetIcon( data.icon ) end
@@ -379,7 +440,34 @@ end
 	Play the button click sound. Also used by TeraLibSwitch.
 ]]--
 function PANEL:playClickSound()
-	surface.PlaySound( CLICK_SOUND )
+
+	local sound = TeraLib.vgui.CLICK_SOUNDS[ TeraLib.vgui.appearance.clickSound ]
+	if not sound then return end
+	surface.PlaySound( sound )
+
+end
+
+--[[
+	The explicit fractionType, else the hover animation of the theme for buttons animated on hover.
+	A button's own hoverAnim and defaultHover override the theme, the settings preview uses them.
+	@return number|nil - nil without a fraction
+]]--
+-- Explicit fractionOnHover, else defaultHover of the theme
+function PANEL:isHoverAnimated()
+
+	if self.fractionOnHover ~= nil then return self.fractionOnHover end
+	-- A fractionType without fractionOnHover is a bar: progress, a timer or an endless stripe
+	if self.fractionType then return false end
+	return ( self.defaultHover or TeraLib.vgui.appearance.defaultHover ) == DEFAULT_HOVER_ON
+
+end
+
+function PANEL:getFractionType()
+
+	if self.fractionType then return self.fractionType end
+	if not self:isHoverAnimated() then return end
+	return self.hoverAnim or TeraLib.vgui.appearance.hoverAnim
+
 end
 
 --[[
@@ -416,18 +504,27 @@ function PANEL:SetEnabled( enable )
 end
 
 --[[
-	Advance the fraction animation in/out based on hover when fractionOnHover is enabled.
+	Advance the fraction animation in/out based on hover when the button is animated on hover.
 	@param hover boolean - whether the button is hovered
 ]]--
 function PANEL:updateFraction( hover )
 
-	if not self.fractionOnHover then return end
+	if not self:isHoverAnimated() then return end
 
-	local speed = FrameTime() * FRACTION_ANIM_SPEED
+	local fractionType = self:getFractionType()
+	if not fractionType then return end
+
+	-- The stripe runs by itself while hovered, Paint hides it otherwise
+	if fractionType == FRACTION_STRIPE then
+		if not hover then self.fraction = 0 end
+		return
+	end
+
+	local speed = FrameTime() / TeraLib.vgui.GetAnimTime( FRACTION_ANIM_TIME )
 
 	if hover and self.fraction < 1 then
 		self.fraction = self.fraction + speed
-	elseif not hover and self.fractionType and self.fractionType > 0 and self.fraction > 0 then
+	elseif not hover and self.fraction > 0 then
 		self.fraction = self.fraction - speed
 	end
 
@@ -480,14 +577,16 @@ function PANEL:Paint( w, h )
 		buttonType.selection( self, w, h )
 	end
 
-	if not self.fractionType then return end
+	local fractionType = self:getFractionType()
+	if not fractionType then return end
+	if fractionType == FRACTION_STRIPE and not hovered and self:isHoverAnimated() then return end
 
 	local outlinedFraction = outlined
 	if self.fractionDrawType then outlinedFraction = self.fractionDrawType > TYPE_FILLED end
 
 	surface.SetDrawColor( self.fractionColor )
 	local paints = outlinedFraction and BUTTON_TRANSPARENT_PAINTS or BUTTON_PAINTS
-	paints[ self.fractionType ]( self, w, h )
+	paints[ fractionType ]( self, w, h )
 
 end
 

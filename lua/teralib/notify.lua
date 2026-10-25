@@ -18,6 +18,8 @@ TeraLib.notify = {
 	TYPE_HINT = 3,
 	TYPE_CLEANUP = 4,
 
+	-- The player's choice in the appearance settings: the style the addon asked for
+	STYLE_AUTO = 0,
 	STYLE_GMOD = 1,
 	STYLE_TERALIB = 2,
 
@@ -115,7 +117,7 @@ end
 	@param data table|nil - optional parameters
 		- type: number - TeraLib.notify.TYPE_*, TYPE_GENERIC by default
 		- length: number - seconds on screen, 5 by default. For progress: removes it after this time
-		- style: number - TeraLib.notify.STYLE_*, STYLE_GMOD by default
+		- style: number - TeraLib.notify.STYLE_*, STYLE_GMOD by default. The style the player chose in the appearance settings wins
 		- sound: string|false - overrides the sound of the type or style, false for no sound
 		- progress: any - id of a progress notification, shown until TeraLib.notify.Kill or length.
 			Calling Notify again with the same id updates its text and fraction
@@ -132,8 +134,12 @@ function TeraLib.Notify( text, data )
 	data = data or {}
 	local message = TeraLib.lang.Format( text )
 
+	-- The style the player chose in the appearance settings wins over the one of the addon
+	local style = TeraLib.vgui.appearance.notifyStyle
+	if style == TeraLib.notify.STYLE_AUTO then style = data.style end
+
 	-- Progress becomes a titled notification: noTimer until Kill, or timed when a length is given
-	if data.style == TeraLib.notify.STYLE_TERALIB then
+	if style == TeraLib.notify.STYLE_TERALIB then
 		TeraLib.vgui.Notify( {
 			text = message,
 			title = data.progress,

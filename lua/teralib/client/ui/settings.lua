@@ -11,12 +11,14 @@ local SETTINGS_WIDTH = 1300
 local SETTINGS_HEIGHT = 800
 local ABOUT_TEXT_PADDING = 10
 local ABOUT_ICON = 'icon16/information.png'
+local ABOUT_WIKI_ICON = 'icon16/book_open.png'
 local APPEARANCE_ICON = 'icon16/palette.png'
 local PREVIEW_WIDTH = 320
 local PREVIEW_CARD_ROWS = 4
 local PREVIEW_FILL_ROWS = 2 -- Progress bar and running stripe
 local PREVIEW_PROGRESS_SPEED = 0.25 -- Progress loops per second
-local STYLE_SWITCH_TYPE = 5 -- Round knob
+local DEFAULT_HOVER_ON = 1
+local DEFAULT_HOVER_OFF = 0
 
 -- Indexed by TeraLib.notify.LAYOUT_*
 local NOTIFY_LAYOUT_PHRASES = {
@@ -24,13 +26,50 @@ local NOTIFY_LAYOUT_PHRASES = {
 	'TeraLib.NotifyLayout.Side',
 	'TeraLib.NotifyLayout.Center',
 }
-local FRACTION_FILL = 1
 local FRACTION_STRIPE = 5
 local PREVIEW_SCROLL_HEIGHT = 130
 local PREVIEW_SCROLL_ROWS = 8
 local PREVIEW_LIST_ROWS = 15
 local PREVIEW_INDEX_WIDTH = 40
-local PREVIEW_SWITCH_TYPES = { 3, 5 } -- Square and round knob
+-- Values of the theme style keys with the phrases of their options, in the order shown
+local HOVER_ANIM_OPTIONS = {
+	{ phrase = 'TeraLib.HoverAnim.LeftToRight', value = 1 },
+	{ phrase = 'TeraLib.HoverAnim.SidesToCenter', value = 2 },
+	{ phrase = 'TeraLib.HoverAnim.CenterToSides', value = 3 },
+	{ phrase = 'TeraLib.HoverAnim.BottomToTop', value = 4 },
+	{ phrase = 'TeraLib.HoverAnim.Stripe', value = 5 },
+}
+-- Indexes of TeraLib.vgui.CLICK_SOUNDS, 0 is no sound
+local CLICK_SOUND_OPTIONS = {
+	{ phrase = 'TeraLib.ClickSound.Off', value = 0 },
+	{ phrase = 'TeraLib.ClickSound.Shutter', value = 1 },
+	{ phrase = 'TeraLib.ClickSound.GMod', value = 2 },
+	{ phrase = 'TeraLib.ClickSound.Switch', value = 3 },
+	{ phrase = 'TeraLib.ClickSound.Button', value = 4 },
+}
+local WINDOW_ANIM_OPTIONS = {
+	{ phrase = 'TeraLib.WindowAnim.Center', value = ZEROTOFULL },
+	{ phrase = 'TeraLib.WindowAnim.Roll', value = SHUTTER },
+	{ phrase = 'TeraLib.WindowAnim.Tube', value = TVLIKE },
+}
+local NOTIFY_STYLE_OPTIONS = {
+	{ phrase = 'TeraLib.NotifyStyle.Auto', value = TeraLib.notify.STYLE_AUTO },
+	{ phrase = 'TeraLib.NotifyStyle.GMod', value = TeraLib.notify.STYLE_GMOD },
+	{ phrase = 'TeraLib.NotifyStyle.TeraLib', value = TeraLib.notify.STYLE_TERALIB },
+}
+-- Percent of the normal speed
+local ANIM_SPEEDS = { 50, 75, 100, 150, 200 }
+-- At 1080p, up to the row height of the TeraLib lists
+local FONT_SIZES = { 14, 16, 18, 20, 22 }
+-- Indexed by the switch types
+local SWITCH_STYLE_PHRASES = {
+	'TeraLib.SwitchStyle.Square',
+	'TeraLib.SwitchStyle.Circle',
+	'TeraLib.SwitchStyle.SquareHandle',
+	'TeraLib.SwitchStyle.SquareOutline',
+	'TeraLib.SwitchStyle.RoundHandle',
+	'TeraLib.SwitchStyle.RoundOutline',
+}
 
 local COLOR_FIELDS = {
 	{ key = 'background', phrase = 'TeraLib.Color.Background' },
@@ -259,13 +298,14 @@ local function buildPreview( parent, colors )
 			hoverColor = colors.buttonHover,
 			fractionColor = colors.accent,
 			selectColor = colors.active,
-			fractionOnHover = true,
 			fillStyle = colors.fillStyle,
 			buttonStyle = colors.buttonStyle,
 		}
 		if extra then table.Merge( data, extra ) end
 
 		local button = TeraLib.vgui.ColorableButton( data )
+		button.hoverAnim = colors.hoverAnim
+		button.defaultHover = colors.defaultHover
 		buttons[ #buttons + 1 ] = button
 		return button
 
@@ -292,20 +332,18 @@ local function buildPreview( parent, colors )
 	switchRow:SetTall( rowHeight )
 	switchRow:SetPaintBackground( false )
 
-	for _, switchType in ipairs( PREVIEW_SWITCH_TYPES ) do
-		for _, active in ipairs( { false, true } ) do
-			switches[ #switches + 1 ] = TeraLib.vgui.Switch( {
-				parent = switchRow,
-				dock = LEFT,
-				dockMargin = { 0, 0, pad, 0 },
-				type = switchType,
-				height = rowHeight,
-				active = active,
-				activeColor = colors.switchOn,
-				inactiveColor = colors.switchOff,
-				buttonColor = colors.button,
-			} )
-		end
+	for _, active in ipairs( { false, true } ) do
+		switches[ #switches + 1 ] = TeraLib.vgui.Switch( {
+			parent = switchRow,
+			dock = LEFT,
+			dockMargin = { 0, 0, pad, 0 },
+			switchStyle = colors.switchStyle,
+			height = rowHeight,
+			active = active,
+			activeColor = colors.switchOn,
+			inactiveColor = colors.switchOff,
+			buttonColor = colors.button,
+		} )
 	end
 
 	local fillCard = vgui.Create( 'DPanel', preview )
@@ -318,11 +356,15 @@ local function buildPreview( parent, colors )
 		draw.RoundedBox( 0, 0, 0, w, h, colors.surface )
 	end
 
-	previewButton( fillCard, 'TeraLib.FillBlocks', {
+	-- Loops the edited animation, the stripe runs by itself
+	local loopButton = previewButton( fillCard, 'TeraLib.FillBlocks', {
 		text = '',
 		fractionOnHover = false,
-		fractionType = FRACTION_FILL,
-		think = function( s ) s.fraction = ( RealTime() * PREVIEW_PROGRESS_SPEED ) % 1 end,
+		fractionType = colors.hoverAnim,
+		think = function( s )
+			if s.fractionType == FRACTION_STRIPE then return end
+			s.fraction = ( RealTime() * PREVIEW_PROGRESS_SPEED ) % 1
+		end,
 	} )
 	previewButton( fillCard, 'TeraLib.FillBlocks', { text = '', fractionOnHover = false, fractionType = FRACTION_STRIPE } )
 
@@ -373,10 +415,21 @@ local function buildPreview( parent, colors )
 
 	-- Called by the style switches in the color list, the preview buttons switch right away
 	function preview:applyStyles()
+
 		for _, button in ipairs( buttons ) do
 			button.fillStyle = colors.fillStyle
 			button.buttonStyle = colors.buttonStyle
+			button.hoverAnim = colors.hoverAnim
+			button.defaultHover = colors.defaultHover
 		end
+
+		loopButton.fractionType = colors.hoverAnim
+
+		-- A switch follows its style in Think
+		for _, switch in ipairs( switches ) do
+			switch.switchStyle = colors.switchStyle
+		end
+
 	end
 
 	return preview
@@ -399,7 +452,9 @@ local function buildAppearancePanel()
 	local edited = copyTheme( app )
 	local selected = COLOR_FIELDS[ 1 ]
 	local rows = {}
-	local combo, title, mixer, preview, fillSwitch, outlineSwitch, layoutCombo
+	local combo, title, mixer, preview, fillSwitch, outlineSwitch, hoverSwitch
+	-- Refresh functions of the style dropdowns
+	local styleCombos = {}
 
 	local panel = vgui.Create( 'DPanel' )
 
@@ -434,7 +489,10 @@ local function buildAppearancePanel()
 		-- Setting active directly doesn't call OnToggle, so the preview is updated here
 		fillSwitch.active = edited.fillStyle == FILL_BLOCKS
 		outlineSwitch.active = edited.buttonStyle == TRANSPARENT
-		layoutCombo:ChooseOptionID( edited.notifyLayout )
+		hoverSwitch.active = edited.defaultHover == DEFAULT_HOVER_ON
+		for _, refresh in ipairs( styleCombos ) do
+			refresh()
+		end
 		preview:applyStyles()
 
 		selectField( selected )
@@ -540,22 +598,29 @@ local function buildAppearancePanel()
 
 	local list = TeraLib.vgui.ScrollPanel( { parent = body, dock = LEFT, size = { x = TeraLib.util.ScrW( COLOR_LIST_WIDTH ), y = 0 } } )
 
-	-- Section header of the list, the first one has no gap above
+	-- Contents of the current section of the list, the rows go there
+	local section
+
+	-- Collapsible section of the list, the first one has no gap above
 	local function sectionHeader( phrase, first )
-		list:AddItem( TeraLib.vgui.Label( {
+
+		local category = TeraLib.vgui.Category( {
 			parent = list,
 			dock = TOP,
-			size = { x = 0, y = rowHeight },
-			dockMargin = { pad, first and 0 or pad, 0, rowGap },
+			dockMargin = { 0, first and 0 or pad, 0, 0 },
+			headerHeight = rowHeight,
 			text = TeraLib.lang.GetPhrase( phrase ),
-		} ) )
+		} )
+		list:AddItem( category )
+		section = category:GetContents()
+
 	end
 
 	-- Row of a theme color: the swatch of the edited color and the name, a click opens it in the mixer
 	local function colorRow( field )
 
 		local row = TeraLib.vgui.ColorableButton( {
-			parent = list,
+			parent = section,
 			dock = TOP,
 			size = { x = 0, y = rowHeight },
 			dockMargin = { 0, 0, 0, rowGap },
@@ -565,7 +630,6 @@ local function buildAppearancePanel()
 		} )
 		row.field = field
 		row:SetTextInset( rowHeight + pad, 0 )
-		list:AddItem( row )
 		rows[ #rows + 1 ] = row
 
 		local swatch = vgui.Create( 'DPanel', row )
@@ -598,20 +662,18 @@ local function buildAppearancePanel()
 	local function styleRow( phrase, active, onToggle )
 
 		local row = TeraLib.vgui.ColorableButton( {
-			parent = list,
+			parent = section,
 			dock = TOP,
 			size = { x = 0, y = rowHeight },
 			dockMargin = { 0, 0, 0, rowGap },
 			text = TeraLib.lang.GetPhrase( phrase ),
 			alignment = ALIGNMENT_LEFT,
 		} )
-		list:AddItem( row )
 
 		local switch = TeraLib.vgui.Switch( {
 			parent = row,
 			dock = LEFT,
 			dockMargin = { swatchPadding, swatchPadding, 0, swatchPadding },
-			type = STYLE_SWITCH_TYPE,
 			height = rowHeight - swatchPadding * 2,
 			active = active,
 			OnToggle = function( _, state )
@@ -639,26 +701,114 @@ local function buildAppearancePanel()
 		edited.buttonStyle = active and TRANSPARENT or BASIC
 	end )
 
-	sectionHeader( 'TeraLib.Section.Notifications' )
+	hoverSwitch = styleRow( 'TeraLib.DefaultHover', edited.defaultHover == DEFAULT_HOVER_ON, function( active )
+		edited.defaultHover = active and DEFAULT_HOVER_ON or DEFAULT_HOVER_OFF
+	end )
 
-	-- Notification layout, applied with the colors: the GUI reload recreates the notification container
-	local layouts = {}
-	for i, phrase in ipairs( NOTIFY_LAYOUT_PHRASES ) do
-		layouts[ i ] = { name = TeraLib.lang.GetPhrase( phrase ), data = i }
+	--[[
+		Dropdown of a theme style key, applied with the colors.
+		@param key string - key of the edited theme
+		@param options table - { { name = string, value = number }, ... } in the order shown
+		@param onSelect function( value )|nil - called when the player changes the value
+	]]--
+	local function styleCombo( key, options, onSelect )
+
+		local dropdown = TeraLib.vgui.ComboBox( {
+			parent = section,
+			dock = TOP,
+			size = { x = 0, y = rowHeight },
+			dockMargin = { 0, 0, 0, rowGap },
+			sort = false,
+		} )
+		for _, option in ipairs( options ) do
+			dropdown:AddChoice( option.name, option.value )
+		end
+
+		-- Shows the edited value, also after a theme is loaded into the editor
+		local function refresh()
+
+			for i, option in ipairs( options ) do
+				if option.value ~= edited[ key ] then continue end
+				dropdown:ChooseOptionID( i )
+				break
+			end
+
+		end
+
+		refresh()
+		styleCombos[ #styleCombos + 1 ] = refresh
+
+		-- Set after the first choice
+		dropdown.OnSelect = function( _, _, _, value )
+
+			-- A theme loaded into the editor chooses its own value again, that's not a change
+			local changed = edited[ key ] ~= value
+			edited[ key ] = value
+			preview:applyStyles()
+			if onSelect and changed then onSelect( value ) end
+
+		end
+
 	end
 
-	layoutCombo = TeraLib.vgui.ComboBox( {
-		parent = list,
-		dock = TOP,
-		size = { x = 0, y = rowHeight },
-		dockMargin = { 0, 0, 0, rowGap },
-		-- Keep the LAYOUT_* order instead of the alphabetical one
-		sort = false,
-		options = layouts,
-	} )
-	layoutCombo:ChooseOptionID( edited.notifyLayout )
-	layoutCombo.OnSelect = function( _, _, _, layout ) edited.notifyLayout = layout end
-	list:AddItem( layoutCombo )
+	-- Options with their phrases resolved
+	local function phraseOptions( source )
+
+		local options = {}
+		for i, option in ipairs( source ) do
+			options[ i ] = { name = TeraLib.lang.GetPhrase( option.phrase ), value = option.value }
+		end
+
+		return options
+
+	end
+
+	-- Options of numbers shown through a phrase with the number as {1}
+	local function numberOptions( phrase, values )
+
+		local options = {}
+		for i, value in ipairs( values ) do
+			options[ i ] = { name = TeraLib.lang.Format( { phrase, value } ), value = value }
+		end
+
+		return options
+
+	end
+
+	styleCombo( 'hoverAnim', phraseOptions( HOVER_ANIM_OPTIONS ) )
+	styleCombo( 'clickSound', phraseOptions( CLICK_SOUND_OPTIONS ), function( value )
+		-- Lets the player hear the chosen sound
+		local sound = TeraLib.vgui.CLICK_SOUNDS[ value ]
+		if sound then surface.PlaySound( sound ) end
+	end )
+
+	sectionHeader( 'TeraLib.Section.Switches' )
+
+	local switchStyles = {}
+	for i, phrase in ipairs( SWITCH_STYLE_PHRASES ) do
+		switchStyles[ i ] = { phrase = phrase, value = i }
+	end
+	styleCombo( 'switchStyle', phraseOptions( switchStyles ) )
+
+	sectionHeader( 'TeraLib.Section.Windows' )
+
+	styleCombo( 'anim', phraseOptions( WINDOW_ANIM_OPTIONS ) )
+	styleCombo( 'animSpeed', numberOptions( 'TeraLib.AnimSpeed', ANIM_SPEEDS ) )
+
+	sectionHeader( 'TeraLib.Section.Text' )
+
+	styleCombo( 'fontSize', numberOptions( 'TeraLib.FontSize', FONT_SIZES ) )
+
+	sectionHeader( 'TeraLib.Section.Notifications' )
+
+	styleCombo( 'notifyStyle', phraseOptions( NOTIFY_STYLE_OPTIONS ) )
+
+	-- Notification layout: the GUI reload recreates the notification container
+	local layouts = {}
+	for i, phrase in ipairs( NOTIFY_LAYOUT_PHRASES ) do
+		layouts[ i ] = { phrase = phrase, value = i }
+	end
+	styleCombo( 'notifyLayout', phraseOptions( layouts ) )
 
 	for _, field in ipairs( COLOR_FIELDS ) do
 		if not field.notify then continue end
@@ -750,6 +900,18 @@ end
 TeraLib.OnReady( 'vgui', 'TeraLib.vgui.InitSettingsCategories', function()
 
 	local aboutPanel = vgui.Create( 'DPanel' )
+	local aboutPadding = TeraLib.util.ScrH( ABOUT_TEXT_PADDING )
+
+	-- Not published yet
+	local wikiButton = TeraLib.vgui.ColorableButton( {
+		parent = aboutPanel,
+		dock = TOP,
+		size = { x = 0, y = TeraLib.util.ScrH( ROW_HEIGHT ) },
+		dockMargin = { aboutPadding, aboutPadding, aboutPadding, 0 },
+		text = TeraLib.lang.GetPhrase( 'TeraLib.Wiki' ),
+		icon = ABOUT_WIKI_ICON,
+		DoClick = function() TeraLib.Notify( 'TeraLib.ComingSoon', { style = TeraLib.notify.STYLE_TERALIB } ) end,
+	} )
 
 	function aboutPanel:Paint( w, h )
 		draw.RoundedBox( 0, 0, 0, w, h, TeraLib.vgui.appearance.background )
@@ -760,7 +922,8 @@ TeraLib.OnReady( 'vgui', 'TeraLib.vgui.InitSettingsCategories', function()
 			self.calculatedText = TeraLib.util.WrapText( TeraLib.lang.GetPhrase( 'TeraLib.Explanation' ), w - TeraLib.util.ScrW( ABOUT_TEXT_PADDING * 2 ), TeraLib.vgui.DEFAULT_FONT )
 		end
 
-		draw.DrawCalculatedMultilineText( self.calculatedText, TeraLib.vgui.DEFAULT_FONT, TeraLib.util.ScrW( ABOUT_TEXT_PADDING ), TeraLib.util.ScrH( ABOUT_TEXT_PADDING ) )
+		-- Under the wiki button
+		draw.DrawCalculatedMultilineText( self.calculatedText, TeraLib.vgui.DEFAULT_FONT, TeraLib.util.ScrW( ABOUT_TEXT_PADDING ), wikiButton:GetY() + wikiButton:GetTall() + aboutPadding )
 	end
 
 	TeraLib.vgui.PoweredBy { parent = aboutPanel }

@@ -8,6 +8,14 @@ local FONT_WEIGHT = 700
 -- A system font: on Linux fontconfig maps Arial to the metric-compatible Liberation Sans.
 -- Bundled TTF fonts are avoided, the Linux client only draws their glyphs up to 0xFF, so Cyrillic fell back to another font
 local FONT_NAME = 'Arial'
+local DEFAULT_SWITCH_STYLE = 5 -- Round with a handle
+local DEFAULT_HOVER_ANIM = 1
+-- Removed hover animation option, it became the defaultHover switch
+local HOVER_ANIM_REMOVED = 0
+local DEFAULT_HOVER_OFF = 0
+local DEFAULT_CLICK_SOUND = 1
+-- Percent, the durations of the animations are divided by it
+local ANIM_SPEED_BASE = 100
 
 local THEME_KEYS = {
 	'background',
@@ -32,7 +40,15 @@ local THEME_KEYS = {
 local STYLE_KEYS = {
 	'fillStyle',
 	'buttonStyle',
+	'switchStyle',
 	'notifyLayout',
+	'anim',
+	'hoverAnim',
+	'defaultHover',
+	'animSpeed',
+	'clickSound',
+	'notifyStyle',
+	'fontSize',
 }
 
 -- Theme keys of legacy settings files. The oldest files have them in PascalCase, they are matched with the first letter lowered
@@ -57,13 +73,66 @@ TeraLib.vgui.windows = TeraLib.vgui.windows or {}
 TeraLib.vgui.DEFAULT_FONT = 'TeraLibResizableFont'
 TeraLib.vgui.THEME_STYLE_KEYS = STYLE_KEYS
 
-surface.CreateFont( TeraLib.vgui.DEFAULT_FONT, {
-	font = FONT_NAME,
-	size = TeraLib.util.ScrH( FONT_SIZE_BASE ),
-	weight = FONT_WEIGHT,
-	-- Glyphs outside Latin-1, Cyrillic included, otherwise Windows draws them with a fallback font
-	extended = true,
-} )
+-- Names of the TeraLib fonts of other sizes, by the base size at 1080p
+local sizedFonts = {}
+
+--[[
+	Pixel size of a TeraLib font: the size at 1080p scaled by the resolution and by the text size the player chose.
+	The theme is loaded asynchronously, the base size is used until then.
+	@param size number - base size at 1080p
+	@return number
+]]--
+function TeraLib.vgui.GetFontSize( size )
+	return TeraLib.util.ScrH( size * ( TeraLib.vgui.appearance.fontSize or FONT_SIZE_BASE ) / FONT_SIZE_BASE )
+end
+
+--[[
+	Duration of an animation with the speed the player chose.
+	@param seconds number - duration at the normal speed
+	@return number
+]]--
+function TeraLib.vgui.GetAnimTime( seconds )
+	return seconds * ANIM_SPEED_BASE / ( TeraLib.vgui.appearance.animSpeed or ANIM_SPEED_BASE )
+end
+
+-- Create the default font again, the other sizes are created again on their next use
+function TeraLib.vgui.CreateFonts()
+
+	surface.CreateFont( TeraLib.vgui.DEFAULT_FONT, {
+		font = FONT_NAME,
+		size = TeraLib.vgui.GetFontSize( FONT_SIZE_BASE ),
+		weight = FONT_WEIGHT,
+		-- Glyphs outside Latin-1, Cyrillic included, otherwise Windows draws them with a fallback font
+		extended = true,
+	} )
+	TeraLib.util.ClearWrapCache( TeraLib.vgui.DEFAULT_FONT )
+	table.Empty( sizedFonts )
+
+end
+
+TeraLib.vgui.CreateFonts()
+
+--[[
+	The TeraLib font of another size, for headings for example. Created on the first use.
+	@param size number - base size at 1080p, DEFAULT_FONT is 18
+	@return string - font name
+]]--
+function TeraLib.vgui.GetFont( size )
+
+	local name = sizedFonts[ size ]
+	if name then return name end
+
+	name = TeraLib.vgui.DEFAULT_FONT .. size
+	surface.CreateFont( name, { font = FONT_NAME, size = TeraLib.vgui.GetFontSize( size ), weight = FONT_WEIGHT, extended = true } )
+	TeraLib.util.ClearWrapCache( name )
+	sizedFonts[ size ] = name
+
+	return name
+
+end
+
+-- The sizes follow the resolution, the GUI is rebuilt after it
+hook.Add( 'OnScreenSizeChanged', 'TeraLib.vgui.ResetFonts', TeraLib.vgui.CreateFonts )
 
 -- Built-in preset: Sublime Text 3, also used as the default theme
 local presetSublime = {
@@ -86,7 +155,15 @@ local presetSublime = {
 	notifyCleanup = Color( 150, 150, 150 ),
 	fillStyle = FILL_BLOCKS,
 	buttonStyle = BASIC,
+	switchStyle = DEFAULT_SWITCH_STYLE,
 	notifyLayout = TeraLib.notify.LAYOUT_CENTER,
+	anim = SHUTTER,
+	hoverAnim = DEFAULT_HOVER_ANIM,
+	defaultHover = DEFAULT_HOVER_OFF,
+	animSpeed = ANIM_SPEED_BASE,
+	clickSound = DEFAULT_CLICK_SOUND,
+	notifyStyle = TeraLib.notify.STYLE_AUTO,
+	fontSize = FONT_SIZE_BASE,
 }
 
 -- Built-in SQLite instance, cl.db
@@ -169,6 +246,8 @@ local function rowToTheme( row )
 		theme[ key ] = tonumber( row[ key ] ) or presetSublime[ key ]
 	end
 
+	if theme.hoverAnim == HOVER_ANIM_REMOVED then theme.hoverAnim = DEFAULT_HOVER_ANIM end
+
 	return theme
 
 end
@@ -226,7 +305,6 @@ local function applyThemeRows( rows )
 
 	local app = TeraLib.vgui.appearance
 
-	app.anim = SHUTTER
 	app.presetData = { presets = {} }
 
 	local current = {}
@@ -249,6 +327,8 @@ local function applyThemeRows( rows )
 		app[ key ] = theme[ key ]
 	end
 
+	TeraLib.vgui.CreateFonts()
+
 end
 
 --[[
@@ -260,8 +340,6 @@ local function saveColors( colors, callback )
 
 	local app = TeraLib.vgui.appearance
 
-	app.anim = SHUTTER
-
 	for _, key in ipairs( THEME_KEYS ) do
 		app[ key ] = colors[ key ] or app[ key ]
 	end
@@ -269,6 +347,8 @@ local function saveColors( colors, callback )
 	for _, key in ipairs( STYLE_KEYS ) do
 		app[ key ] = colors[ key ] or app[ key ]
 	end
+
+	TeraLib.vgui.CreateFonts()
 
 	local tr = themesDB:CreateTransaction()
 	tr:AddQuery( 'DELETE FROM ' .. THEMES_TABLE )

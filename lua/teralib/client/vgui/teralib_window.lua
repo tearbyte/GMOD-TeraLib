@@ -50,7 +50,7 @@ local ANIMS = {
 	-- ZEROTOFULL
 	function( self )
 
-		local frt = TeraLib.vgui.lastFrameTime / self.animTime
+		local frt = TeraLib.vgui.lastFrameTime / TeraLib.vgui.GetAnimTime( self.animTime )
 		local ox, oy = self.opennessX, self.opennessY
 
 		if self.open then
@@ -82,7 +82,7 @@ local ANIMS = {
 	-- SHUTTER
 	function( self )
 
-		local frt = TeraLib.vgui.lastFrameTime / self.animTime
+		local frt = TeraLib.vgui.lastFrameTime / TeraLib.vgui.GetAnimTime( self.animTime )
 		local ox, oy = self.opennessX, self.opennessY
 		local targetW, targetH = self.size[ 1 ], self.size[ 2 ]
 		local minOy = targetH > 0 and ( TeraLib.util.ScrH( MIN_FRAME_HEIGHT_PX ) / targetH ) or 0
@@ -120,7 +120,7 @@ local ANIMS = {
 	-- TVLIKE
 	function( self )
 
-		local frt = TeraLib.vgui.lastFrameTime / self.animTime
+		local frt = TeraLib.vgui.lastFrameTime / TeraLib.vgui.GetAnimTime( self.animTime )
 		local ox, oy = self.opennessX, self.opennessY
 		local targetW, targetH = self.size[ 1 ], self.size[ 2 ]
 		local minOy = targetH > 0 and ( TeraLib.util.ScrH( MIN_FRAME_HEIGHT_PX ) / targetH ) or 0
@@ -203,7 +203,7 @@ end
 		- isDraggable: boolean - allow dragging by the title bar
 		- noPopup: boolean - skip MakePopup()
 		- anim: number - animation index (defaults to current theme's anim)
-		- animTime: number - duration of the open/close animation in seconds
+		- animTime: number - duration of the open/close animation in seconds, at the normal animation speed of the theme
 		- dontHide: boolean - keep the window visible right after creation
 ]]--
 function PANEL:SetupFromData( data )

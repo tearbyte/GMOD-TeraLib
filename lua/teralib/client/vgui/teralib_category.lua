@@ -93,7 +93,7 @@ end
 		- text: string - header text
 		- headerHeight: number - header height (already scaled), 24 at 1080p by default
 		- expanded: boolean - initial state, expanded by default
-		- animTime: number - slide time in seconds, 0.2 by default
+		- animTime: number - slide time in seconds at the normal animation speed of the theme, 0.2 by default
 		- icon: string|IMaterial - header icon, see TeraLibColorableButton
 		- buttonColor: Color - header color, button of the theme by default
 		- contentsColor: Color - background of the contents, surface of the theme by default
@@ -176,7 +176,7 @@ function PANEL:Think()
 	local target = self.expanded and 1 or 0
 	if self.openness == target then return end
 
-	self.openness = math.Approach( self.openness, target, FrameTime() / self.animTime )
+	self.openness = math.Approach( self.openness, target, FrameTime() / TeraLib.vgui.GetAnimTime( self.animTime ) )
 	self:InvalidateLayout()
 
 end
