@@ -5,7 +5,7 @@ local COLOR_LIST_WIDTH = 260
 local SWATCH_PADDING = 4
 local ROW_GAP = 2
 local NAME_WINDOW_WIDTH = 400
-local DEFAULT_THEME_OPTION = 1 -- The first built-in theme
+local DEFAULT_THEME_OPTION = 1
 local ALIGNMENT_LEFT = 4
 local SETTINGS_WIDTH = 1300
 local SETTINGS_HEIGHT = 800
@@ -16,11 +16,10 @@ local WORKSHOP_URL = 'https://steamcommunity.com/sharedfiles/filedetails/?id='
 local WIKI_WORKSHOP_ID = '3827099432'
 local SEE_ALSO_ICON = 'icon16/plugin_link.png'
 local SEE_ALSO_TITLE_SIZE = 22
-local SEE_ALSO_CARD_ROWS = 3 -- The title and two lines of the description
+local SEE_ALSO_CARD_ROWS = 3
 local SEE_ALSO_BUTTON_WIDTH = 180
 local ALIGNMENT_TOP_LEFT = 7
 
--- Our addons built on TeraLib. global is the table the addon defines once it's loaded
 local SEE_ALSO_ADDONS = {
 	{ name = 'TeraLib.SeeAlso.Wiki', description = 'TeraLib.SeeAlso.Wiki.Description', workshopId = WIKI_WORKSHOP_ID, global = 'TeraLibWiki' },
 	{ name = 'TeraLib.SeeAlso.Selector', description = 'TeraLib.SeeAlso.Selector.Description', workshopId = '3827098662', global = 'TeraLibPMS' },
@@ -29,12 +28,11 @@ local SEE_ALSO_ADDONS = {
 local APPEARANCE_ICON = 'icon16/palette.png'
 local PREVIEW_WIDTH = 320
 local PREVIEW_CARD_ROWS = 4
-local PREVIEW_FILL_ROWS = 2 -- Progress bar and running stripe
+local PREVIEW_FILL_ROWS = 2
 local PREVIEW_PROGRESS_SPEED = 0.25 -- Progress loops per second
 local DEFAULT_HOVER_ON = 1
 local DEFAULT_HOVER_OFF = 0
 
--- Indexed by TeraLib.notify.LAYOUT_*
 local NOTIFY_LAYOUT_PHRASES = {
 	'TeraLib.NotifyLayout.Bottom',
 	'TeraLib.NotifyLayout.Side',
@@ -45,7 +43,6 @@ local PREVIEW_SCROLL_HEIGHT = 130
 local PREVIEW_SCROLL_ROWS = 8
 local PREVIEW_LIST_ROWS = 15
 local PREVIEW_INDEX_WIDTH = 40
--- Values of the theme style keys with the phrases of their options, in the order shown
 local HOVER_ANIM_OPTIONS = {
 	{ phrase = 'TeraLib.HoverAnim.LeftToRight', value = 1 },
 	{ phrase = 'TeraLib.HoverAnim.SidesToCenter', value = 2 },
@@ -53,7 +50,7 @@ local HOVER_ANIM_OPTIONS = {
 	{ phrase = 'TeraLib.HoverAnim.BottomToTop', value = 4 },
 	{ phrase = 'TeraLib.HoverAnim.Stripe', value = 5 },
 }
--- Indexes of TeraLib.vgui.CLICK_SOUNDS, 0 is no sound
+-- 0 is no sound
 local CLICK_SOUND_OPTIONS = {
 	{ phrase = 'TeraLib.ClickSound.Off', value = 0 },
 	{ phrase = 'TeraLib.ClickSound.Shutter', value = 1 },
@@ -73,9 +70,8 @@ local NOTIFY_STYLE_OPTIONS = {
 }
 -- Percent of the normal speed
 local ANIM_SPEEDS = { 50, 75, 100, 150, 200 }
--- At 1080p, up to the row height of the TeraLib lists
+-- At 1080p, up to the row height of the lists
 local FONT_SIZES = { 14, 16, 18, 20, 22 }
--- Indexed by the switch types
 local SWITCH_STYLE_PHRASES = {
 	'TeraLib.SwitchStyle.Square',
 	'TeraLib.SwitchStyle.Circle',
@@ -98,7 +94,6 @@ local COLOR_FIELDS = {
 	{ key = 'scrollGrip', phrase = 'TeraLib.Color.ScrollGrip', alpha = true },
 	{ key = 'switchOn', phrase = 'TeraLib.Color.SwitchOn' },
 	{ key = 'switchOff', phrase = 'TeraLib.Color.SwitchOff' },
-	-- Shown in the notifications section of the list
 	{ key = 'notifyError', phrase = 'TeraLib.Color.NotifyError', notify = true },
 	{ key = 'notifyHint', phrase = 'TeraLib.Color.NotifyHint', notify = true },
 	{ key = 'notifyUndo', phrase = 'TeraLib.Color.NotifyUndo', notify = true },
@@ -109,17 +104,11 @@ local function copyColor( color )
 	return Color( color.r, color.g, color.b, color.a )
 end
 
--- The preview keeps references to the edited colors, so they are changed in place instead of replaced
+-- The preview keeps references to the edited colors, they are changed in place
 local function assignColor( target, source )
 	target.r, target.g, target.b, target.a = source.r, source.g, source.b, source.a
 end
 
---[[
-	Copy every theme color from a theme or the appearance table.
-	Saved themes come from JSON and may miss newer keys, those fall back to the current theme.
-	@param source table
-	@return table - { [themeKey] = Color }
-]]--
 local function copyTheme( source )
 
 	local app = TeraLib.vgui.appearance
@@ -137,11 +126,6 @@ local function copyTheme( source )
 
 end
 
---[[
-	Set the text color of every descendant that has text.
-	@param panel Panel
-	@param color Color
-]]--
 local function applyTextColor( panel, color )
 
 	for _, child in ipairs( panel:GetChildren() ) do
@@ -170,14 +154,13 @@ local function notifyError( text )
 	TeraLib.Notify( text, { type = TeraLib.notify.TYPE_ERROR } )
 end
 
--- SaveColors writes user themes together with the colors, an empty table keeps the colors as they are
+-- An empty table keeps the colors as they are
 local function saveUserThemes()
 	TeraLib.vgui.SaveColors( {} )
 end
 
 local function applyTheme( colors )
 
-	-- Saving and reloading are asynchronous, the settings are shown again once the GUI is rebuilt
 	TeraLib.vgui.SaveColors( colors, function()
 		hook.Run( 'TeraLib.vgui.Reload', function()
 			TeraLib.vgui.ShowSettings( TeraLib.lang.GetPhrase( 'TeraLib.vgui' ) )
@@ -186,11 +169,6 @@ local function applyTheme( colors )
 
 end
 
---[[
-	Fill the theme list: built-in themes, then user themes.
-	@param combo Panel - TeraLibComboBox
-	@param selectName string - theme to select, the first built-in theme if not found
-]]--
 local function fillThemes( combo, selectName )
 
 	local app = TeraLib.vgui.appearance
@@ -209,10 +187,6 @@ local function fillThemes( combo, selectName )
 
 end
 
---[[
-	Ask for a new theme name in a small window.
-	@param onConfirm function( name ) - called with a non-empty name
-]]--
 local function askThemeName( onConfirm )
 
 	local pad = TeraLib.util.ScrW( PAGE_PADDING )
@@ -220,14 +194,12 @@ local function askThemeName( onConfirm )
 
 	local workspace = TeraLib.vgui.Window( {
 		text = TeraLib.lang.GetPhrase( 'TeraLib.NewPreset' ),
-		-- Title bar, text entry and button rows, with a gap above, between and below the content
 		size = { x = TeraLib.util.ScrW( NAME_WINDOW_WIDTH ), y = rowHeight * 3 + pad * 3 },
 		upperFrameHeight = rowHeight,
 		center = true,
 		isDraggable = true,
 	} )
 
-	-- A one-off window, closing removes it instead of hiding
 	workspace.Hide = function()
 		table.RemoveByValue( TeraLib.vgui.windows, workspace:GetParent() )
 		workspace:Remove()
@@ -259,13 +231,6 @@ local function askThemeName( onConfirm )
 
 end
 
---[[
-	Build the live preview: components drawn with the edited, not yet applied colors.
-	Components keep references to the passed Color objects, so editing them in place updates the preview.
-	@param parent Panel
-	@param colors table - { [themeKey] = Color }, edited in place by the color mixer
-	@return Panel
-]]--
 local function buildPreview( parent, colors )
 
 	local pad = TeraLib.util.ScrW( PAGE_PADDING )
@@ -287,12 +252,12 @@ local function buildPreview( parent, colors )
 	local appliedTextColor
 
 	function preview:Think()
-		-- Switch recolors itself only while its knob moves
+		-- A switch recolors itself only while its handle moves
 		for _, switch in ipairs( switches ) do
 			switch:updateActiveColor()
 		end
 
-		-- Labels copy their text color when it's set, the edited one is given to every text again on change
+		-- Labels copy their text color when it's set
 		local text = colors.text
 		if appliedTextColor and appliedTextColor.r == text.r and appliedTextColor.g == text.g and appliedTextColor.b == text.b and appliedTextColor.a == text.a then return end
 
@@ -330,7 +295,6 @@ local function buildPreview( parent, colors )
 	local card = vgui.Create( 'DPanel', preview )
 	card:Dock( TOP )
 	card:DockPadding( pad, pad, pad, 0 )
-	-- Three buttons and the switch row, each with a gap below
 	card:SetTall( ( rowHeight + pad ) * PREVIEW_CARD_ROWS + pad )
 
 	function card:Paint( w, h )
@@ -370,7 +334,6 @@ local function buildPreview( parent, colors )
 		draw.RoundedBox( 0, 0, 0, w, h, colors.surface )
 	end
 
-	-- Loops the edited animation, the stripe runs by itself
 	local loopButton = previewButton( fillCard, 'TeraLib.FillBlocks', {
 		text = '',
 		fractionOnHover = false,
@@ -427,7 +390,6 @@ local function buildPreview( parent, colors )
 		grip = colors.scrollGrip,
 	} )
 
-	-- Called by the style switches in the color list, the preview buttons switch right away
 	function preview:applyStyles()
 
 		for _, button in ipairs( buttons ) do
@@ -439,7 +401,6 @@ local function buildPreview( parent, colors )
 
 		loopButton.fractionType = colors.hoverAnim
 
-		-- A switch follows its style in Think
 		for _, switch in ipairs( switches ) do
 			switch.switchStyle = colors.switchStyle
 		end
@@ -450,10 +411,6 @@ local function buildPreview( parent, colors )
 
 end
 
---[[
-	Build the appearance page: theme selector, list of theme colors and one color mixer for the selected color.
-	@return Panel
-]]--
 local function buildAppearancePanel()
 
 	local app = TeraLib.vgui.appearance
@@ -461,13 +418,11 @@ local function buildAppearancePanel()
 	local rowHeight = TeraLib.util.ScrH( ROW_HEIGHT )
 	local swatchPadding = TeraLib.util.ScrH( SWATCH_PADDING )
 	local rowGap = TeraLib.util.ScrH( ROW_GAP )
-	-- Contrasts with the row so dark and bright swatches both stay visible
 	local swatchOutline = TeraLib.util.InvertColor( app.button )
 	local edited = copyTheme( app )
 	local selected = COLOR_FIELDS[ 1 ]
 	local rows = {}
 	local combo, title, mixer, preview, fillSwitch, outlineSwitch, hoverSwitch
-	-- Refresh functions of the style dropdowns
 	local styleCombos = {}
 
 	local panel = vgui.Create( 'DPanel' )
@@ -500,7 +455,7 @@ local function buildAppearancePanel()
 			edited[ key ] = source[ key ]
 		end
 
-		-- Setting active directly doesn't call OnToggle, so the preview is updated here
+		-- Setting active directly doesn't call OnToggle
 		fillSwitch.active = edited.fillStyle == FILL_BLOCKS
 		outlineSwitch.active = edited.buttonStyle == TRANSPARENT
 		hoverSwitch.active = edited.defaultHover == DEFAULT_HOVER_ON
@@ -513,7 +468,7 @@ local function buildAppearancePanel()
 		return true
 	end
 
-	-- TOP, BOTTOM and side docks have to be created before FILL ones
+	-- TOP, BOTTOM and side docks have to be created before FILL
 	TeraLib.vgui.ColorableButton( {
 		parent = panel,
 		dock = BOTTOM,
@@ -539,7 +494,6 @@ local function buildAppearancePanel()
 
 	local themeButtons = {}
 
-	-- Buttons share the row width equally
 	function buttonRow:PerformLayout( w, h )
 		local count = #themeButtons
 		local buttonWidth = ( w - pad * ( count - 1 ) ) / count
@@ -612,10 +566,8 @@ local function buildAppearancePanel()
 
 	local list = TeraLib.vgui.ScrollPanel( { parent = body, dock = LEFT, size = { x = TeraLib.util.ScrW( COLOR_LIST_WIDTH ), y = 0 } } )
 
-	-- Contents of the current section of the list, the rows go there
 	local section
 
-	-- Collapsible section of the list, the first one has no gap above
 	local function sectionHeader( phrase, first )
 
 		local category = TeraLib.vgui.Category( {
@@ -630,7 +582,6 @@ local function buildAppearancePanel()
 
 	end
 
-	-- Row of a theme color: the swatch of the edited color and the name, a click opens it in the mixer
 	local function colorRow( field )
 
 		local row = TeraLib.vgui.ColorableButton( {
@@ -667,12 +618,6 @@ local function buildAppearancePanel()
 		colorRow( field )
 	end
 
-	--[[
-		Style row: looks like the color rows, with a switch in place of the swatch. Applied with the colors.
-		@param phrase string
-		@param active boolean
-		@param onToggle function( active ) - updates the edited styles
-	]]--
 	local function styleRow( phrase, active, onToggle )
 
 		local row = TeraLib.vgui.ColorableButton( {
@@ -696,7 +641,7 @@ local function buildAppearancePanel()
 			end,
 		} )
 
-		-- The whole row toggles it, without the row's own click sound on top of the switch one
+		-- Without the row click sound on top of the switch one
 		switch:SetMouseInputEnabled( false )
 		row.DoClick = function() switch:DoClick() end
 		row:SetTextInset( switch:GetWide() + swatchPadding + pad, 0 )
@@ -719,12 +664,6 @@ local function buildAppearancePanel()
 		edited.defaultHover = active and DEFAULT_HOVER_ON or DEFAULT_HOVER_OFF
 	end )
 
-	--[[
-		Dropdown of a theme style key, applied with the colors.
-		@param key string - key of the edited theme
-		@param options table - { { name = string, value = number }, ... } in the order shown
-		@param onSelect function( value )|nil - called when the player changes the value
-	]]--
 	local function styleCombo( key, options, onSelect )
 
 		local dropdown = TeraLib.vgui.ComboBox( {
@@ -738,7 +677,6 @@ local function buildAppearancePanel()
 			dropdown:AddChoice( option.name, option.value )
 		end
 
-		-- Shows the edited value, also after a theme is loaded into the editor
 		local function refresh()
 
 			for i, option in ipairs( options ) do
@@ -752,7 +690,6 @@ local function buildAppearancePanel()
 		refresh()
 		styleCombos[ #styleCombos + 1 ] = refresh
 
-		-- Set after the first choice
 		dropdown.OnSelect = function( _, _, _, value )
 
 			-- A theme loaded into the editor chooses its own value again, that's not a change
@@ -765,7 +702,6 @@ local function buildAppearancePanel()
 
 	end
 
-	-- Options with their phrases resolved
 	local function phraseOptions( source )
 
 		local options = {}
@@ -777,7 +713,6 @@ local function buildAppearancePanel()
 
 	end
 
-	-- Options of numbers shown through a phrase with the number as {1}
 	local function numberOptions( phrase, values )
 
 		local options = {}
@@ -791,7 +726,6 @@ local function buildAppearancePanel()
 
 	styleCombo( 'hoverAnim', phraseOptions( HOVER_ANIM_OPTIONS ) )
 	styleCombo( 'clickSound', phraseOptions( CLICK_SOUND_OPTIONS ), function( value )
-		-- Lets the player hear the chosen sound
 		local sound = TeraLib.vgui.CLICK_SOUNDS[ value ]
 		if sound then surface.PlaySound( sound ) end
 	end )
@@ -817,7 +751,6 @@ local function buildAppearancePanel()
 
 	styleCombo( 'notifyStyle', phraseOptions( NOTIFY_STYLE_OPTIONS ) )
 
-	-- Notification layout: the GUI reload recreates the notification container
 	local layouts = {}
 	for i, phrase in ipairs( NOTIFY_LAYOUT_PHRASES ) do
 		layouts[ i ] = { phrase = phrase, value = i }
@@ -904,7 +837,7 @@ end
 function TeraLib.vgui.ShowSettings( page )
 
 	if not IsValid( TeraLib.vgui.settings ) then return end
-	-- Console command passes the player as the first argument
+	-- A console command passes the player as the first argument
 	page = ( isnumber( page ) or isstring( page ) ) and page or 1
 	TeraLib.vgui.settings:Show()
 	TeraLib.vgui.settings:OpenPage( page )
@@ -989,7 +922,6 @@ TeraLib.OnReady( 'vgui', 'TeraLib.vgui.InitSettingsCategories', function()
 	local aboutPanel = vgui.Create( 'DPanel' )
 	local aboutPadding = TeraLib.util.ScrH( ABOUT_TEXT_PADDING )
 
-	-- Opens the wiki if it's installed, its Workshop page otherwise
 	local wikiButton = TeraLib.vgui.ColorableButton( {
 		parent = aboutPanel,
 		dock = TOP,
@@ -1006,13 +938,12 @@ TeraLib.OnReady( 'vgui', 'TeraLib.vgui.InitSettingsCategories', function()
 	function aboutPanel:Paint( w, h )
 		draw.RoundedBox( 0, 0, 0, w, h, TeraLib.vgui.appearance.background )
 
-		-- Rewrap only when the size changes, WrapText is too heavy for every frame
+		-- WrapText is too heavy for every frame
 		if self.oldW ~= w or self.oldH ~= h then
 			self.oldW, self.oldH = w, h
 			self.calculatedText = TeraLib.util.WrapText( TeraLib.lang.GetPhrase( 'TeraLib.Explanation' ), w - TeraLib.util.ScrW( ABOUT_TEXT_PADDING * 2 ), TeraLib.vgui.DEFAULT_FONT )
 		end
 
-		-- Under the wiki button
 		draw.DrawCalculatedMultilineText( self.calculatedText, TeraLib.vgui.DEFAULT_FONT, TeraLib.util.ScrW( ABOUT_TEXT_PADDING ), wikiButton:GetY() + wikiButton:GetTall() + aboutPadding )
 	end
 

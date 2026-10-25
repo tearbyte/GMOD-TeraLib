@@ -1,20 +1,4 @@
 
---[[
-	TeraLib Category Component
-	Collapsible category: a header button and contents that slide out under it.
-	The contents take the height of their children, put them docked to TOP.
-
-	Base class: DPanel
-	Usage:
-		local category = TeraLib.vgui.Category( {
-			parent = scroll,
-			dock = TOP,
-			text = 'Section',
-			expanded = true,
-		} )
-		TeraLib.vgui.Label( { parent = category:GetContents(), dock = TOP, text = 'Item' } )
-]]--
-
 local DEFAULT_HEADER_HEIGHT = 24
 local DEFAULT_ANIM_TIME = 0.2
 local DEFAULT_CONTENTS_PADDING = 4
@@ -26,7 +10,6 @@ local ARROW_TURN = math.pi * HALF -- Pointing right when collapsed, down when ex
 
 local PANEL = {}
 
--- Arrow on the right of the header, turns with the openness
 local function paintArrow( header, w, h )
 
 	header:basePaintOver( w, h )
@@ -37,7 +20,6 @@ local function paintArrow( header, w, h )
 	local angle = category.openness * ARROW_TURN
 	local cos, sin = math.cos( angle ), math.sin( angle )
 
-	-- A triangle pointing right, turned around its center
 	local points = {}
 	for i, point in ipairs( { { size * HALF, 0 }, { -size * HALF, size * HALF }, { -size * HALF, -size * HALF } } ) do
 		points[ i ] = { x = cx + point[ 1 ] * cos - point[ 2 ] * sin, y = cy + point[ 1 ] * sin + point[ 2 ] * cos }
@@ -73,33 +55,17 @@ function PANEL:Init()
 	self.contents:Dock( TOP )
 	self.contents:DockPadding( padding, padding, padding, padding )
 
-	-- New children change the height of the contents
 	local category = self
 	function self.contents:OnChildAdded()
 		category:InvalidateLayout()
 	end
 
-	-- Resolved every frame, so a theme change shows without recreating the category
 	function self.contents:Paint( w, h )
 		draw.RoundedBox( 0, 0, 0, w, h, category.contentsColor or TeraLib.vgui.appearance.surface )
 	end
 
 end
 
---[[
-	Configure from data table
-	@param data table - configuration parameters
-		- size, pos, dock, dockMargin, dockPadding - base layout fields
-		- text: string - header text
-		- headerHeight: number - header height (already scaled), 24 at 1080p by default
-		- expanded: boolean - initial state, expanded by default
-		- animTime: number - slide time in seconds at the normal animation speed of the theme, 0.2 by default
-		- icon: string|IMaterial - header icon, see TeraLibColorableButton
-		- buttonColor: Color - header color, button of the theme by default
-		- contentsColor: Color - background of the contents, surface of the theme by default
-		- contentsPadding: number - padding of the contents on every side (already scaled), 4 at 1080p by default
-		- OnToggle: function( self, expanded ) - called when the user expands or collapses it
-]]--
 function PANEL:SetupFromData( data )
 
 	TeraLib.vgui.ApplyBaseData( self, data )
@@ -116,15 +82,10 @@ function PANEL:SetupFromData( data )
 
 end
 
--- Panel to put the contents in, dock them to TOP
 function PANEL:GetContents()
 	return self.contents
 end
 
---[[
-	Move a panel into the contents.
-	@param panel Panel
-]]--
 function PANEL:AddItem( panel )
 
 	panel:SetParent( self.contents )
@@ -132,10 +93,6 @@ function PANEL:AddItem( panel )
 
 end
 
---[[
-	@param expanded boolean
-	@param instant boolean|nil - without the slide
-]]--
 function PANEL:SetExpanded( expanded, instant )
 
 	self.expanded = expanded
@@ -148,7 +105,6 @@ function PANEL:IsExpanded()
 	return self.expanded
 end
 
--- Expand or collapse by the user, calls OnToggle
 function PANEL:Toggle()
 
 	self:SetExpanded( not self.expanded )
@@ -156,10 +112,6 @@ function PANEL:Toggle()
 
 end
 
---[[
-	The parent and its parent are laid out again on every height change:
-	a scroll panel sizes its canvas in its own layout, not in the layout of the canvas.
-]]--
 function PANEL:invalidateParents()
 
 	local parent = self:GetParent()
@@ -183,13 +135,12 @@ end
 
 function PANEL:PerformLayout( w, h )
 
-	-- The contents take the height of their docked children
 	self.contents:InvalidateLayout( true )
 	local _, childrenHeight = self.contents:ChildrenSize()
 	local _, _, _, paddingBottom = self.contents:GetDockPadding()
 	self.contents:SetTall( childrenHeight + paddingBottom )
 
-	-- Whole pixels, a fractional height would lay the parents out again without a real change
+	-- A fractional height would lay the parents out again without a real change
 	local height = math.Round( self.header:GetTall() + self.contents:GetTall() * self.openness )
 	if h == height then return end
 

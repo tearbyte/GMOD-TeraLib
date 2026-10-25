@@ -1,27 +1,4 @@
 
---[[
-	TeraLib ColorableButton Component
-	Button with customizable colors and animations
-
-	Base class: DLabel
-	Features:
-		- 5 fraction animation types
-		- 2 drawing types (filled and outlined)
-		- Hover effects system
-		- enabled/disabled states
-		- Selection state support
-
-	Usage:
-		local btn = vgui.Create( 'TeraLibColorableButton', parent )
-		btn:SetupFromData( {
-			text = 'Click Me',
-			size = { x = 100, y = 30 },
-			fractionOnHover = true,
-			fractionType = 1,
-			DoClick = function( self ) print( 'Clicked!' ) end
-		} )
-]]--
-
 local ALIGN_CENTER = 5
 local HALF = 0.5
 local OUTLINED_OVERLAP = 0.51
@@ -33,11 +10,11 @@ local DARKEN_AMOUNT = 20
 local TYPE_FILLED = 1
 local TYPE_OUTLINED = 2
 local FRACTION_STRIPE = 5
-local DEFAULT_HOVER_ON = 1 -- defaultHover of the theme
+local DEFAULT_HOVER_ON = 1
 local ICON_SIZE_RATIO = 0.7
 local ICON_MATERIAL_FLAGS = 'smooth mips'
 
--- Click sounds by the clickSound of the theme, 0 is no sound
+-- 0 is no sound
 TeraLib.vgui.CLICK_SOUNDS = {
 	'Weapon_AR2.Empty',
 	'garrysmod/ui_click.wav',
@@ -50,12 +27,11 @@ local BLOCK_WIDTH_RATIO = 0.6
 local BLOCK_GAP_RATIO = 0.2
 local BLOCK_PADDING_RATIO = 0.15
 
--- Not self.BaseClass: TeraLibSwitch inherits this panel, so BaseClass would point back here
+-- Not self.BaseClass: TeraLibSwitch inherits this panel
 local DLABEL = baseclass.Get( 'DLabel' )
 
 local PANEL = {}
 
--- Button drawing types, the color is set by Paint with surface.SetDrawColor
 local BUTTON_TYPES = {
 	-- Standard button (filled)
 	{
@@ -83,7 +59,6 @@ local BUTTON_TYPES = {
 	}
 }
 
--- Move the running stripe, shared by its filled and outlined variants
 local function advanceStripe( self )
 	self.fraction = ( self.fraction + FrameTime() * STRIPE_SPEED ) % STRIPE_PERIOD
 end
@@ -92,18 +67,12 @@ local function isBlockFill( self )
 	return ( self.fillStyle or TeraLib.vgui.appearance.fillStyle ) == FILL_BLOCKS
 end
 
---[[
-	Block grid for the button height. The row is centered, so the space left over is split evenly.
-	@param inset number - horizontal inset, the vertical padding if omitted. 0 for the dashed outline edges
-	@return number, number, number, number, number - start x, vertical padding, block width, step, count of blocks
-]]--
 local function blockLayout( w, h, inset )
 
 	local padding = math.max( 1, math.floor( h * BLOCK_PADDING_RATIO ) )
 	local width = math.max( 2, math.floor( h * BLOCK_WIDTH_RATIO ) )
 	local gap = math.max( 1, math.floor( h * BLOCK_GAP_RATIO ) )
 	local step = width + gap
-	-- The last block has no gap after it
 	local count = math.floor( ( w - ( inset or padding ) * 2 + gap ) / step )
 	local startX = math.floor( ( w - ( count * step - gap ) ) * HALF )
 
@@ -111,12 +80,11 @@ local function blockLayout( w, h, inset )
 
 end
 
--- Index range of a fill: grows a whole block at a time, any progress shows at least one block
 local function fillRange( count, fraction )
 	return 0, math.min( math.ceil( count * fraction ), count ) - 1
 end
 
--- Blocks of the fill, the parity of the count kept so the blocks stay centered
+-- The parity of the count is kept, so the blocks stay centered
 local function centeredCount( count, fraction )
 
 	local filled = math.min( math.ceil( count * fraction ), count )
@@ -126,7 +94,6 @@ local function centeredCount( count, fraction )
 
 end
 
--- Index ranges of a fill from both sides to the center: the left one and the right one
 local function sidesRanges( count, fraction )
 
 	local side = math.ceil( centeredCount( count, fraction ) * HALF )
@@ -134,7 +101,6 @@ local function sidesRanges( count, fraction )
 
 end
 
--- Index range of a fill from the center to both sides
 local function centerRange( count, fraction )
 
 	local filled = centeredCount( count, fraction )
@@ -143,12 +109,11 @@ local function centerRange( count, fraction )
 
 end
 
--- Index range of the XP marquee: the blocks under the running stripe, snapped to the grid
 local function marqueeRange( startX, step, count, x, length )
 	return math.max( math.ceil( ( x - startX ) / step ), 0 ), math.min( math.floor( ( x + length - startX ) / step ), count - 1 )
 end
 
--- The color is already set by Paint, DrawRect is cheaper than RoundedBox per block
+-- DrawRect is cheaper than RoundedBox per block
 local function drawBlocks( startX, padding, width, step, first, last, h )
 
 	local height = h - padding * 2
@@ -158,7 +123,6 @@ local function drawBlocks( startX, padding, width, step, first, last, h )
 
 end
 
--- Dashed outline: one pixel dashes on the top and bottom edges
 local function drawDashes( startX, width, step, first, last, h )
 
 	for i = first, last do
@@ -320,9 +284,6 @@ local BUTTON_TRANSPARENT_PAINTS = {
 	end,
 }
 
---[[
-	Initialize default state and colors. The drawing type is resolved in Paint.
-]]--
 function PANEL:Init()
 
 	self:SetMouseInputEnabled( true )
@@ -335,7 +296,6 @@ function PANEL:Init()
 	self.select = false
 
 	self.color = TeraLib.vgui.appearance.button
-	-- No hoverColor: the hover is calculated from the current color, see TeraLib.util.HoverColor
 	self.fractionColor = TeraLib.vgui.appearance.accent
 	self.selectionColor = TeraLib.vgui.appearance.active
 
@@ -344,33 +304,6 @@ function PANEL:Init()
 
 end
 
---[[
-	Configure button from a data table.
-	@param data table - configuration parameters
-		- text: string - button label
-		- font: string - font name
-		- size: table {x, y}
-		- pos: table {x, y}
-		- alignment: number - content alignment (1-9, numpad layout)
-		- dock: number
-		- dockMargin: table {l, t, r, b}
-		- buttonColor: Color - base background color
-		- hoverColor: Color - color when hovered, TeraLib.util.HoverColor of buttonColor by default
-		- fractionColor: Color - color for the fraction animation
-		- selectColor: Color - color for the 'select' overlay state
-		- DoClick: function(self) - called on click (sound is played automatically)
-		- disable: boolean - if true, button is disabled and visually darkened
-		- noBgColor: boolean - true outlined, false filled, the button style of the theme if omitted
-		- buttonStyle: number - BASIC or TRANSPARENT, overrides the theme button style when noBgColor is omitted
-		- fractionType: number 1..5 - animation style for the fraction overlay
-		- fractionOnHover: boolean - animate fraction in/out based on hover, with the hover animation of the theme if fractionType is omitted.
-		  defaultHover of the theme if omitted, false with an explicit fractionType
-		- type: number - 1 filled, >1 outlined fraction draw, follows the button style if omitted
-		- think: function(self) - custom Think hook
-		- icon: string|IMaterial - square icon on the left side, the text is shifted past it
-		- fillStyle: number - FILL_SOLID or FILL_BLOCKS for fraction types 1 and 5, the theme style if omitted.
-		  Outlined buttons get dashed edges on the same grid instead of blocks
-]]--
 function PANEL:SetupFromData( data )
 
 	data.alignment = data.alignment or ALIGN_CENTER
@@ -395,11 +328,9 @@ function PANEL:SetupFromData( data )
 
 	if data.disable then self:SetEnabled( not data.disable ) end
 
-	-- nil follows the button style of the theme, so the user's choice applies to every button not set explicitly
 	self.noBgColor = data.noBgColor
 	self.fractionDrawType = data.type
 	self.fractionType = data.fractionType
-	-- nil follows defaultHover of the theme
 	self.fractionOnHover = data.fractionOnHover
 
 	if data.think then self.customThink = data.think end
@@ -409,10 +340,6 @@ function PANEL:SetupFromData( data )
 
 end
 
---[[
-	Set the icon drawn on the left side of the button.
-	@param icon string|IMaterial|nil - material path or material, nil removes the icon
-]]--
 function PANEL:SetIcon( icon )
 
 	self.iconMaterial = isstring( icon ) and Material( icon, ICON_MATERIAL_FLAGS ) or icon
@@ -422,10 +349,6 @@ function PANEL:SetIcon( icon )
 
 end
 
---[[
-	Shift the text past the icon. The icon is square and as tall as the button,
-	so the inset is the button height; it is only reapplied when the height changes.
-]]--
 function PANEL:PerformLayout( w, h )
 
 	DLABEL.PerformLayout( self, w, h )
@@ -436,9 +359,6 @@ function PANEL:PerformLayout( w, h )
 
 end
 
---[[
-	Play the button click sound. Also used by TeraLibSwitch.
-]]--
 function PANEL:playClickSound()
 
 	local sound = TeraLib.vgui.CLICK_SOUNDS[ TeraLib.vgui.appearance.clickSound ]
@@ -447,12 +367,6 @@ function PANEL:playClickSound()
 
 end
 
---[[
-	The explicit fractionType, else the hover animation of the theme for buttons animated on hover.
-	A button's own hoverAnim and defaultHover override the theme, the settings preview uses them.
-	@return number|nil - nil without a fraction
-]]--
--- Explicit fractionOnHover, else defaultHover of the theme
 function PANEL:isHoverAnimated()
 
 	if self.fractionOnHover ~= nil then return self.fractionOnHover end
@@ -470,18 +384,12 @@ function PANEL:getFractionType()
 
 end
 
---[[
-	Enable or disable the button. When disabled the click handler is replaced
-	with a no-op and the base/hover colors are darkened to convey the state.
-	@param enable boolean - true to enable, false to disable
-]]--
 function PANEL:SetEnabled( enable )
 
 	if self.enabled == enable then return end
 	self.enabled = enable
 
 	if enable then
-		-- Enable button - restore original click handler and colors
 		self.DoClick = self.oldClick
 		self.color = self.oldColor
 		self.hoverColor = self.oldHoverColor
@@ -503,10 +411,6 @@ function PANEL:SetEnabled( enable )
 
 end
 
---[[
-	Advance the fraction animation in/out based on hover when the button is animated on hover.
-	@param hover boolean - whether the button is hovered
-]]--
 function PANEL:updateFraction( hover )
 
 	if not self:isHoverAnimated() then return end
@@ -514,7 +418,7 @@ function PANEL:updateFraction( hover )
 	local fractionType = self:getFractionType()
 	if not fractionType then return end
 
-	-- The stripe runs by itself while hovered, Paint hides it otherwise
+	-- The stripe runs by itself while hovered
 	if fractionType == FRACTION_STRIPE then
 		if not hover then self.fraction = 0 end
 		return
@@ -532,11 +436,6 @@ function PANEL:updateFraction( hover )
 
 end
 
---[[
-	Per-frame update: handles the cursor (hand/no), advances the fraction
-	animation when fractionOnHover is enabled and dispatches to a customThink
-	callback when one was supplied via SetupFromData.
-]]--
 function PANEL:Think()
 
 	local hover = self:IsHovered()
@@ -549,15 +448,8 @@ function PANEL:Think()
 
 end
 
---[[
-	Render the button: base or hover background, optional select overlay and
-	optional fraction animation overlay.
-	@param w number - panel width
-	@param h number - panel height
-]]--
 function PANEL:Paint( w, h )
 
-	-- Resolved every frame, so a theme or preview style change shows without recreating the button
 	local outlined = self:isOutlined()
 	local buttonType = BUTTON_TYPES[ outlined and TYPE_OUTLINED or TYPE_FILLED ]
 
@@ -590,12 +482,10 @@ function PANEL:Paint( w, h )
 
 end
 
--- Text color of the theme instead of the skin one, SetTextColor still overrides it
 function PANEL:UpdateColours()
 	self:SetTextStyleColor( TeraLib.vgui.appearance.text )
 end
 
--- Explicit noBgColor wins, then the button's own buttonStyle, then the theme
 function PANEL:isOutlined()
 
 	if self.noBgColor ~= nil then return self.noBgColor end
@@ -603,11 +493,6 @@ function PANEL:isOutlined()
 
 end
 
---[[
-	Draw the icon above the fraction overlay, the same layer as the text.
-	@param w number - panel width
-	@param h number - panel height
-]]--
 function PANEL:PaintOver( w, h )
 
 	if not self.iconMaterial then return end

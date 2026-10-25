@@ -1,12 +1,9 @@
 
 TeraLib.db = {
-	-- Name of the built-in SQLite instance in TeraLib.db:Get
 	BUILTIN_SQLITE = 'SQLite',
-	-- Name of the shared database for all TeraLib addons, see TeraLib.db:GetDefaultDB
 	DEFAULT_DB = 'DefaultDB',
 	registered = {},
 	types = { SQLITE = 1, MYSQL = 2 },
-	-- If we need to transform...
 	dataTypes = {
 		-- SQLite
 		{
@@ -81,16 +78,10 @@ function TeraLib.db:Get( name )
 	return self.registered[ name ]
 end
 
--- Shared database registered as DEFAULT_DB, the built-in SQLite if there is none
 function TeraLib.db:GetDefaultDB()
 	return self.registered[ self.DEFAULT_DB ] or self.registered[ self.BUILTIN_SQLITE ]
 end
 
---[[
-	Register the shared database returned by GetDefaultDB, in the db phase.
-	Connecting it and moving the data of the addons from the built-in SQLite is up to the developer
-	@param db table - instance from TeraLib.db:New
-]]--
 function TeraLib.db:RegisterDefaultDB( db )
 
 	self:Register( self.DEFAULT_DB, db )
@@ -135,7 +126,7 @@ TeraLib.db.activeDriver = selectDriver()
 TeraLib.db.activeType = TeraLib.db.activeDriver.dbType
 TeraLib.PrintLoad( 'SQL driver type loaded: ' .. ( TeraLib.db:GetType() == TeraLib.db.types.SQLITE and 'SQLite' or 'MySQL' ) )
 
--- Built-in SQLite database on both sides whatever the active driver is: sv.db on the server, cl.db on the client
+-- sv.db on the server, cl.db on the client
 local builtinDB = sqliteDriver:New()
 builtinDB:Connect()
 TeraLib.db:Register( TeraLib.db.BUILTIN_SQLITE, builtinDB )

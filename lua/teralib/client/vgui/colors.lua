@@ -1,20 +1,19 @@
 
 local LEGACY_SETTINGS_FILE = 'teralib_settings.json'
 local THEMES_TABLE = 'teralib_themes'
--- Row of the theme in use, theme names can't be empty so it never clashes with a user theme
+-- Theme names can't be empty, so it never clashes with a user theme
 local CURRENT_THEME_NAME = ''
 local FONT_SIZE_BASE = 18
 local FONT_WEIGHT = 700
--- A system font: on Linux fontconfig maps Arial to the metric-compatible Liberation Sans.
--- Bundled TTF fonts are avoided, the Linux client only draws their glyphs up to 0xFF, so Cyrillic fell back to another font
+-- Bundled TTF fonts only draw glyphs up to 0xFF on Linux, Arial maps to Liberation Sans there
 local FONT_NAME = 'Arial'
 local DEFAULT_SWITCH_STYLE = 5 -- Round with a handle
 local DEFAULT_HOVER_ANIM = 1
--- Removed hover animation option, it became the defaultHover switch
+-- Removed option, it became the defaultHover switch
 local HOVER_ANIM_REMOVED = 0
 local DEFAULT_HOVER_OFF = 0
 local DEFAULT_CLICK_SOUND = 1
--- Percent, the durations of the animations are divided by it
+-- Percent
 local ANIM_SPEED_BASE = 100
 
 local THEME_KEYS = {
@@ -36,7 +35,6 @@ local THEME_KEYS = {
 	'notifyCleanup',
 }
 
--- Non-color theme settings, saved and loaded together with the colors
 local STYLE_KEYS = {
 	'fillStyle',
 	'buttonStyle',
@@ -51,7 +49,6 @@ local STYLE_KEYS = {
 	'fontSize',
 }
 
--- Theme keys of legacy settings files. The oldest files have them in PascalCase, they are matched with the first letter lowered
 local LEGACY_KEYS = {
 	base = 'background',
 	secondBase = 'surface',
@@ -73,36 +70,23 @@ TeraLib.vgui.windows = TeraLib.vgui.windows or {}
 TeraLib.vgui.DEFAULT_FONT = 'TeraLibResizableFont'
 TeraLib.vgui.THEME_STYLE_KEYS = STYLE_KEYS
 
--- Names of the TeraLib fonts of other sizes, by the base size at 1080p
 local sizedFonts = {}
 
---[[
-	Pixel size of a TeraLib font: the size at 1080p scaled by the resolution and by the text size the player chose.
-	The theme is loaded asynchronously, the base size is used until then.
-	@param size number - base size at 1080p
-	@return number
-]]--
 function TeraLib.vgui.GetFontSize( size )
 	return TeraLib.util.ScrH( size * ( TeraLib.vgui.appearance.fontSize or FONT_SIZE_BASE ) / FONT_SIZE_BASE )
 end
 
---[[
-	Duration of an animation with the speed the player chose.
-	@param seconds number - duration at the normal speed
-	@return number
-]]--
 function TeraLib.vgui.GetAnimTime( seconds )
 	return seconds * ANIM_SPEED_BASE / ( TeraLib.vgui.appearance.animSpeed or ANIM_SPEED_BASE )
 end
 
--- Create the default font again, the other sizes are created again on their next use
 function TeraLib.vgui.CreateFonts()
 
 	surface.CreateFont( TeraLib.vgui.DEFAULT_FONT, {
 		font = FONT_NAME,
 		size = TeraLib.vgui.GetFontSize( FONT_SIZE_BASE ),
 		weight = FONT_WEIGHT,
-		-- Glyphs outside Latin-1, Cyrillic included, otherwise Windows draws them with a fallback font
+		-- Cyrillic, otherwise Windows draws it with a fallback font
 		extended = true,
 	} )
 	TeraLib.util.ClearWrapCache( TeraLib.vgui.DEFAULT_FONT )
@@ -112,11 +96,6 @@ end
 
 TeraLib.vgui.CreateFonts()
 
---[[
-	The TeraLib font of another size, for headings for example. Created on the first use.
-	@param size number - base size at 1080p, DEFAULT_FONT is 18
-	@return string - font name
-]]--
 function TeraLib.vgui.GetFont( size )
 
 	local name = sizedFonts[ size ]
@@ -131,10 +110,9 @@ function TeraLib.vgui.GetFont( size )
 
 end
 
--- The sizes follow the resolution, the GUI is rebuilt after it
 hook.Add( 'OnScreenSizeChanged', 'TeraLib.vgui.ResetFonts', TeraLib.vgui.CreateFonts )
 
--- Built-in preset: Sublime Text 3, also used as the default theme
+-- Also the default theme
 local presetSublime = {
 	name = 'Sublime Text 3',
 	background = Color( 48, 56, 65 ),
@@ -166,14 +144,8 @@ local presetSublime = {
 	fontSize = FONT_SIZE_BASE,
 }
 
--- Built-in SQLite instance, cl.db
 local themesDB = TeraLib.db:Get( TeraLib.db.BUILTIN_SQLITE )
 
---[[
-	Create the themes table and add the columns of theme keys it doesn't have yet,
-	so keys added in newer versions read as NULL in old rows
-	@param callback function
-]]--
 local function createThemesTable( callback )
 
 	themesDB:MakeTable( THEMES_TABLE, { { name = 'name', type = 'TEXT', primarykey = true } }, true )
@@ -201,12 +173,6 @@ local function createThemesTable( callback )
 
 end
 
---[[
-	Add a theme row to a transaction, keys missing in the theme are written as NULL
-	@param tr table - transaction from CreateTransaction
-	@param name string
-	@param theme table - { [themeKey] = Color, [styleKey] = number }
-]]--
 local function writeTheme( tr, name, theme )
 
 	local columns, values = { 'name' }, { name }
@@ -228,11 +194,6 @@ local function writeTheme( tr, name, theme )
 
 end
 
---[[
-	Build a theme from a table row, NULL values get the defaults of the Sublime Text 3 theme
-	@param row table
-	@return table
-]]--
 local function rowToTheme( row )
 
 	local theme = { name = row.name }
@@ -252,11 +213,6 @@ local function rowToTheme( row )
 
 end
 
---[[
-	Rename the keys of a theme from a legacy settings file to the current ones
-	@param legacy table
-	@return table
-]]--
 local function migrateLegacyTheme( legacy )
 
 	local theme = {}
@@ -269,11 +225,6 @@ local function migrateLegacyTheme( legacy )
 
 end
 
---[[
-	Move the current and user themes from the legacy settings file to the themes table.
-	The file is deleted only after a successful transaction, otherwise it is tried again on the next load
-	@param callback function
-]]--
 local function migrateLegacyFile( callback )
 
 	if not file.Exists( LEGACY_SETTINGS_FILE, 'DATA' ) then return callback() end
@@ -297,10 +248,6 @@ local function migrateLegacyFile( callback )
 
 end
 
---[[
-	Apply the rows of the themes table: the current theme to TeraLib.vgui.appearance, the rest as user themes
-	@param rows table
-]]--
 local function applyThemeRows( rows )
 
 	local app = TeraLib.vgui.appearance
@@ -331,11 +278,6 @@ local function applyThemeRows( rows )
 
 end
 
---[[
-	Apply colors and save them with the user themes to the themes table
-	@param colors table - { [themeKey] = Color }, missing keys keep the current value
-	@param callback function|nil - callback( results, err ) once saved
-]]--
 local function saveColors( colors, callback )
 
 	local app = TeraLib.vgui.appearance
@@ -361,11 +303,6 @@ local function saveColors( colors, callback )
 
 end
 
---[[
-	Load colors and user themes from the themes table, the current theme defaults to Sublime Text 3.
-	Creates or updates the table and migrates a legacy settings file first
-	@param callback function|nil - called once the colors are loaded
-]]--
 local function reloadColors( callback )
 
 	createThemesTable( function()

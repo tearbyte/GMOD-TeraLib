@@ -1,32 +1,13 @@
 
---[[
-	TeraLib Slider Component
-	Horizontal slider with two modes:
-		- exact: the handle snaps to positions, each position is a value from a translation table.
-		  For the values 0, 1 and 3 there are three positions, the third one is 3.
-		  integer = true builds the table from every integer between min and max
-		- smooth: any value between min and max, rounded to decimals
-
-	Base class: DSlider
-	Usage:
-		TeraLib.vgui.Slider( {
-			parent = panel,
-			dock = TOP,
-			values = { 0, 1, 3 },
-			value = 1,
-			OnChange = function( self, value ) print( 'Value:', value ) end
-		} )
-]]--
-
 local HALF = 0.5
 local TRACK_HEIGHT = 4
 local NOTCH_WIDTH = 2
 local NOTCH_HEIGHT = 10
 local HANDLE_WIDTH = 12
--- Notches closer than this are not drawn, a long integer range would turn them into a solid bar
+-- A long integer range would turn the notches into a solid bar
 local NOTCH_MIN_SPACING = 6
 
--- Not self.BaseClass: it points to the wrong class in panels inheriting this one
+-- Not self.BaseClass: it points to the wrong class in the inheriting panels
 local DSLIDER = baseclass.Get( 'DSlider' )
 
 local PANEL = {}
@@ -41,10 +22,6 @@ local function paintHandle( handle, w, h )
 
 end
 
---[[
-	Seed the theme colors and the smooth 0..1 range. DSlider.Init runs before and already moves the slide,
-	that's why the value handler waits for ready.
-]]--
 function PANEL:Init()
 
 	self:SetLockY( HALF )
@@ -64,21 +41,6 @@ function PANEL:Init()
 
 end
 
---[[
-	Configure from data table
-	@param data table - configuration parameters
-		- size, pos, dock, dockMargin, dockPadding - base layout fields
-		- values: table - exact mode: ascending values of the positions (translation table)
-		- integer: boolean - exact mode over every integer from min to max
-		- min: number - smallest value, 0 by default
-		- max: number - largest value, 1 by default
-		- decimals: number - smooth mode: decimal places of the value, not rounded if omitted
-		- value: number - initial value, doesn't call OnChange
-		- trackColor: Color - track, scrollTrack of the theme by default
-		- notchColor: Color - notches of the exact mode, scrollGrip of the theme by default
-		- handleColor: Color - handle, button of the theme by default
-		- OnChange: function( self, value ) - called when the user changes the value
-]]--
 function PANEL:SetupFromData( data )
 
 	TeraLib.vgui.ApplyBaseData( self, data )
@@ -105,26 +67,15 @@ function PANEL:SetupFromData( data )
 
 end
 
---[[
-	Exact mode over the given values.
-	@param values table - ascending values of the positions
-]]--
 function PANEL:SetValues( values )
 
 	self.values = values
 	self.steps = #values - 1
-	-- A single value has nothing to choose from
 	self:SetEnabled( self.steps > 0 )
 	self:SetValue( values[ 1 ] )
 
 end
 
---[[
-	Smooth mode between min and max.
-	@param min number
-	@param max number
-	@param decimals number|nil - decimal places, not rounded if nil
-]]--
 function PANEL:SetRange( min, max, decimals )
 
 	self.values = nil
@@ -136,11 +87,6 @@ function PANEL:SetRange( min, max, decimals )
 
 end
 
---[[
-	Move the handle to the value without calling OnChange.
-	In the exact mode a value missing from the table moves the handle to the first position.
-	@param value number
-]]--
 function PANEL:SetValue( value )
 
 	local x
@@ -161,7 +107,6 @@ function PANEL:GetValue()
 	return self.value
 end
 
--- The handle snaps to the positions of the exact mode
 function PANEL:TranslateValues( x, y )
 
 	if not self.values or self.steps == 0 then return x, y end
@@ -169,7 +114,6 @@ function PANEL:TranslateValues( x, y )
 
 end
 
--- DSlider hook: the slide fraction is turned into the value
 function PANEL:OnValueChanged( x )
 
 	if not self.ready then return end
@@ -190,7 +134,6 @@ function PANEL:OnValueChanged( x )
 
 end
 
--- The handle fills the height of the slider
 function PANEL:PerformLayout( w, h )
 
 	self.Knob:SetTall( h )

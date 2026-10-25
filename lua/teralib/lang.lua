@@ -22,7 +22,6 @@ function TeraLib.lang.GetPhrase( phrase, lang )
 	end
 
 	local targetLang = isstring( lang ) and lang or TeraLib.lang.cur or DEFAULT_LANG
-	-- Cache stores phrases of the current language only
 	local useCache = CLIENT and targetLang == TeraLib.lang.cur
 
 	if useCache and TeraLib.lang.cache[ phrase ] then
@@ -49,15 +48,6 @@ function TeraLib.lang.Add( lang, keyPhrase, phrase )
 
 end
 
---[[
-	Resolve a localizable text.
-	@param text string|table - phrase key or raw string, or { template, args... } where the template
-		is a phrase key or raw string with {1}, {2}... (positional args) and {name} (named args).
-		String args are inserted as is, table args are resolved recursively, the rest goes through tostring.
-		A placeholder without a matching arg is left as is.
-	@param lang string|Player - optional language, see GetPhrase
-	@return string
-]]--
 function TeraLib.lang.Format( text, lang )
 
 	if not istable( text ) then return TeraLib.lang.GetPhrase( text, lang ) end

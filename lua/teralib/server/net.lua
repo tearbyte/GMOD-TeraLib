@@ -1,10 +1,6 @@
 
 TeraLib.net = {}
 
---[[
-	Send the started net message.
-	@param target Player|table|function|nil - player, list of players, filter function( ply ) or nil for everyone
-]]--
 function TeraLib.net.SendTo( target )
 
 	if target == nil then

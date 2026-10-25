@@ -1,31 +1,12 @@
 
---[[
-	TeraLib PropertySheetVertical Component
-	Vertical tab panel
-
-	Base class: DPanel
-	Usage:
-		local sheet = vgui.Create( 'TeraLibPropertySheetVertical', parent )
-		sheet:SetupFromData( {
-			list = 100,
-			buttonSize = 20
-		} )
-		sheet:SetSheets( {
-			{ text = 'Tab 1', tab = panel1, icon = 'icon16/cog.png' },
-			{ text = 'Tab 2', tab = panel2 },
-			defaultTab = 1
-		} )
-]]--
-
 local DEFAULT_LIST_WIDTH = 120
 local DEFAULT_BUTTON_HEIGHT = 20
 local TITLE_ALIGNMENT_LEFT = 4
 local BUTTON_TEXT_PADDING = 8
 
--- TeraLibScrollPanel doesn't override PerformLayout, the DScrollPanel one does the layout
+-- TeraLibScrollPanel doesn't override PerformLayout
 local DSCROLLPANEL = baseclass.Get( 'DScrollPanel' )
 
--- Margins in base screen units: left, top, right, bottom
 local LIST_MARGIN = { 3, 3, 2, 3 }
 local CANVAS_MARGIN = { 1, 3, 3, 3 }
 local TITLE_MARGIN = { 8, 3, 3, 5 }
@@ -33,19 +14,10 @@ local BUTTON_MARGIN = { 1, 1, 1, 2 }
 
 local PANEL = {}
 
---[[
-	Scale a base-units margin table to the current screen size.
-	@param margin table - { left, top, right, bottom }
-	@return number, number, number, number
-]]--
 local function scaleMargin( margin )
 	return TeraLib.util.ScrW( margin[ 1 ] ), TeraLib.util.ScrH( margin[ 2 ] ), TeraLib.util.ScrW( margin[ 3 ] ), TeraLib.util.ScrH( margin[ 4 ] )
 end
 
---[[
-	Initialize defaults: docks the panel as FILL and seeds list size,
-	button size and selection color from the active theme.
-]]--
 function PANEL:Init()
 
 	self:Dock( FILL )
@@ -57,25 +29,8 @@ function PANEL:Init()
 
 end
 
---[[
-	Build the property sheet from a data table.
-	@param data table - configuration parameters
-		- parent: Panel - required, used as fallback for sizing
-		- size: table {x, y} - explicit content size; auto-derived from parent if omitted
-		- list: number - explicit width of the side list panel
-		- percent: number - alternative side-list width as a fraction of total width
-		  Without list and percent the side list widens to fit the longest button
-		- listPos: number - dock side for the list (LEFT or RIGHT)
-		- buttonSize: number - height of each list button (already scaled)
-		- color: Color - main panel background
-		- listColor: Color - list panel background
-		- canvasColor: Color - background of the title strip, surface of the theme by default
-		- contentColor: Color - background under the title where the tabs are, background of the theme by default
-		- selectColor: Color - active button selection color
-]]--
 function PANEL:SetupFromData( data )
 
-	-- Get size from parent if not specified
 	if not data.size then
 		data.size = {}
 		data.size.x, data.size.y = data.parent:GetSize()
@@ -115,14 +70,12 @@ function PANEL:SetupFromData( data )
 		end
 	end
 
-	-- Create canvas (content area)
 	self.canvas = vgui.Create( 'DPanel', self )
 	self.canvas.titleColor = data.canvasColor or TeraLib.vgui.appearance.surface
 	self.canvas.contentColor = data.contentColor or TeraLib.vgui.appearance.background
 	self.canvas:Dock( FILL )
 	self.canvas:DockMargin( scaleMargin( CANVAS_MARGIN ) )
 
-	-- The title strip on top of the darker content, tabs without their own background get the content color
 	local titleBottomMargin = select( 4, scaleMargin( TITLE_MARGIN ) )
 	function self.canvas:Paint( w, h )
 		draw.RoundedBox( 0, 0, 0, w, h, self.contentColor )
@@ -137,7 +90,6 @@ function PANEL:SetupFromData( data )
 		text = TeraLib.lang.GetPhrase( 'TeraLib.ClickToOpen' )
 	} )
 
-	-- Reference to main panel for callbacks
 	local mainPanel = self
 
 	function self.canvas:OnActiveTabChanged( title, tab )
@@ -150,19 +102,10 @@ function PANEL:SetupFromData( data )
 
 end
 
---[[
-	Update the canvas title label.
-	@param text string - new title text (nil clears it)
-]]--
 function PANEL:SetTitle( text )
 	self.canvas.title:SetText( text or '' )
 end
 
---[[
-	Build a doClick callback for a sheet button.
-	@param sheet Panel - this property sheet panel
-	@return function
-]]--
 local function makeDoClick( sheet )
 
 	return function( btn )
@@ -179,11 +122,6 @@ local function makeDoClick( sheet )
 
 end
 
---[[
-	Widen the side list to the widest button, never below the default width.
-	The scrollbar takes width from the buttons, so it is added while the scrollbar is enabled.
-	Called after the list layout, where DScrollPanel enables or disables the scrollbar.
-]]--
 function PANEL:updateListWidth()
 
 	local scrollbar = self.list:GetVBar()
@@ -196,13 +134,6 @@ function PANEL:updateListWidth()
 
 end
 
---[[
-	Width a sheet button needs to show its text without clipping:
-	text, icon (as wide as the button is tall), text padding and button margins.
-	@param button Panel - sheet button
-	@param hasIcon boolean
-	@return number
-]]--
 function PANEL:measureButton( button, hasIcon )
 
 	surface.SetFont( button:GetFont() )
@@ -213,12 +144,6 @@ function PANEL:measureButton( button, hasIcon )
 
 end
 
---[[
-	Create a list button for a sheet and attach its tab to the canvas.
-	Shared by SetSheets and AddSheets.
-	@param buttonData table - {text, tab[, icon, DoClick]}
-	@param doClick function - default click handler from makeDoClick
-]]--
 function PANEL:createSheetButton( buttonData, doClick )
 
 	local button = vgui.Create( 'TeraLibColorableButton', self.list )
@@ -256,13 +181,6 @@ function PANEL:createSheetButton( buttonData, doClick )
 
 end
 
---[[
-	Replace all current sheets with the provided list.
-	Creates one button per entry, hides each tab by default and optionally
-	activates the entry referenced by buttons.defaultTab.
-	@param buttons table - array of {text, tab[, icon, DoClick]} entries
-		- defaultTab: any - optional key into the array selected on creation
-]]--
 function PANEL:SetSheets( buttons )
 
 	self.list.buttons = {}
@@ -283,10 +201,6 @@ function PANEL:SetSheets( buttons )
 
 end
 
---[[
-	Append additional sheets without removing existing ones.
-	@param buttons table - array of {text, tab[, icon, DoClick]} entries
-]]--
 function PANEL:AddSheets( buttons )
 
 	local doClick = makeDoClick( self )
@@ -296,10 +210,6 @@ function PANEL:AddSheets( buttons )
 
 end
 
---[[
-	Programmatically activate a sheet by its index or text key.
-	@param index number|string - position in the buttons array or its text
-]]--
 function PANEL:OpenPage( index )
 
 	local button = self.list.buttons[ index ]

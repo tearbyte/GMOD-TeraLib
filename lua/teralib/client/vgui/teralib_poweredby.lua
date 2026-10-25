@@ -1,33 +1,14 @@
 
---[[
-	TeraLib PoweredBy Component
-	Branding panel containing the TeraLib logo, a localized 'powered by' label
-	and a button that opens the addon's Workshop page.
-
-	Base class: DPanel
-	Usage:
-		local poweredBy = vgui.Create( 'TeraLibPoweredBy', parent )
-		poweredBy:SetupFromData( {
-			dock = BOTTOM,
-			background = Color( 40, 40, 40 )
-		} )
-]]--
-
 local PANEL_WIDTH = 1 -- Ignored, the panel is docked
 local PANEL_PADDING = 3
 local PANEL_MARGIN = 5
 local LOGO_SIZE = 96
 local CHILD_MARGIN = 3
--- The logo with its margins and the padding
 local PANEL_HEIGHT = LOGO_SIZE + ( CHILD_MARGIN + PANEL_PADDING ) * 2
 local WORKSHOP_URL = 'https://steamcommunity.com/sharedfiles/filedetails/?id=' .. TeraLib.WORKSHOP_ID
 
 local PANEL = {}
 
---[[
-	Build the layout: docks the panel to the bottom and creates the logo,
-	localized text and Workshop link button as children.
-]]--
 function PANEL:Init()
 
 	local scrW = TeraLib.util.ScrW
@@ -64,13 +45,6 @@ function PANEL:Init()
 
 end
 
---[[
-	Configure panel from a data table.
-	@param data table - configuration parameters
-		- dock: number - dock mode
-		- background: Color - background color override
-		- font: string - font applied to inner label and button
-]]--
 function PANEL:SetupFromData( data )
 
 	TeraLib.vgui.ApplyBaseData( self, data )

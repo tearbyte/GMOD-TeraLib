@@ -1,10 +1,4 @@
 
---[[
-	Create a component with data.parent as parent and configure it via SetupFromData.
-	@param class string - registered VGUI class name
-	@param data table - creation parameters
-	@return Panel
-]]--
 local function createFromData( class, data )
 
 	local panel = vgui.Create( class, data.parent )
@@ -13,10 +7,6 @@ local function createFromData( class, data )
 
 end
 
---[[
-	Component wrappers: TeraLib.vgui.<Name>( data ) creates TeraLib<Name>,
-	see SetupFromData of each component for the data fields.
-]]--
 function TeraLib.vgui.Label( data )
 	return createFromData( 'TeraLibLabel', data )
 end
@@ -66,7 +56,6 @@ function TeraLib.vgui.Window( data )
 	return createFromData( 'TeraLibWindow', data ):GetWorkspace()
 end
 
--- All fields are optional, so data can be omitted
 function TeraLib.vgui.PoweredBy( data )
 	return createFromData( 'TeraLibPoweredBy', data or {} )
 end

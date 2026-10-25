@@ -16,7 +16,6 @@ hook.Add( 'OnScreenSizeChanged', 'TeraLib.util.UpdateScreenSize', function()
 	TeraLib.util.centerX = TeraLib.util.ScrW( BASE_CENTER_X )
 	TeraLib.util.centerY = TeraLib.util.ScrH( BASE_CENTER_Y )
 
-	-- Has to be called after sizes re-init
 	hook.Run( 'TeraLib.vgui.Reload' )
 
 end )
@@ -49,10 +48,7 @@ function TeraLib.util.WrapText( text, maxWidth, font )
 
 	local lines = {}
 
-	-- Split the text into paragraphs by the \n line break
-	-- Append \n so the pattern also captures the last line
 	for paragraph in string.gmatch( text .. '\n', '(.-)\n' ) do
-		-- Empty paragraph (e.g. two \n in a row) - just add an empty line
 		if paragraph == '' then
 			lines[ #lines + 1 ] = ''
 			continue
@@ -83,7 +79,6 @@ function TeraLib.util.WrapText( text, maxWidth, font )
 			end
 		end
 
-		-- Add the remaining words at the end of the paragraph
 		if lineN == 0 then continue end
 		lines[ #lines + 1 ] = table.concat( line, ' ', 1, lineN )
 	end
@@ -103,22 +98,10 @@ function TeraLib.util.ClearWrapCache( font )
 
 end
 
---[[
-	Return the inverted (negative) color, alpha is not kept.
-	@param color Color
-	@return Color
-]]--
 function TeraLib.util.InvertColor( color )
 	return Color( MAX_COLOR_COMPONENT - color.r, MAX_COLOR_COMPONENT - color.g, MAX_COLOR_COMPONENT - color.b )
 end
 
---[[
-	Hover color of any element: the color shifted as buttonHover of the theme is shifted from button,
-	so a default button gets exactly buttonHover and colored elements keep their tint.
-	Called only for the hovered element, so a new Color per frame is cheap.
-	@param color Color
-	@return Color - alpha is kept
-]]--
 function TeraLib.util.HoverColor( color )
 
 	local app = TeraLib.vgui.appearance

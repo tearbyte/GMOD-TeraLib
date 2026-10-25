@@ -67,8 +67,7 @@ function TeraLib.IsReady( phase )
 	return readyPhases[ phase ] == true
 end
 
--- Calls fn right away if the phase is already reached, so subscribers don't depend on autorun load order.
--- Stays subscribed, because some phases (vgui) are reached again on every reload
+-- Calls fn right away for a reached phase and stays subscribed: vgui is reached again on every reload
 function TeraLib.OnReady( phase, id, fn )
 
 	hook.Add( READY_HOOKS[ phase ], id, fn )
@@ -95,7 +94,7 @@ end
 
 if SERVER then
 
-	-- On a listen server it would mount the Workshop copy over the local one of the host
+	-- On a listen server the Workshop copy would replace the local one of the host
 	if game.IsDedicated() then resource.AddWorkshop( TeraLib.WORKSHOP_ID ) end
 
 	TeraLib.PrintLoad( '' )

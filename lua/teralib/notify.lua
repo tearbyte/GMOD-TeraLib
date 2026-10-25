@@ -1,11 +1,4 @@
 
---[[
-	TeraLib notifications: chat messages and on-screen notifications.
-	Texts are resolved on the receiving client by TeraLib.lang.Format, so every player gets them in their own language:
-		'Phrase.Key' or 'Raw text'
-		{ 'Phrase.Key', 'positional arg', name = 'named arg', { 'Nested.Key' } }
-]]--
-
 local NET_CHAT = 'TeraLib.notify.Chat'
 local NET_NOTIFY = 'TeraLib.notify.Notify'
 local NET_KILL = 'TeraLib.notify.Kill'
@@ -18,12 +11,11 @@ TeraLib.notify = {
 	TYPE_HINT = 3,
 	TYPE_CLEANUP = 4,
 
-	-- The player's choice in the appearance settings: the style the addon asked for
+	-- The style the addon asked for, see notifyStyle of the theme
 	STYLE_AUTO = 0,
 	STYLE_GMOD = 1,
 	STYLE_TERALIB = 2,
 
-	-- Position and animation of STYLE_TERALIB notifications, chosen by the player in the appearance settings
 	LAYOUT_BOTTOM = 1,
 	LAYOUT_SIDE = 2,
 	LAYOUT_CENTER = 3,
@@ -35,11 +27,6 @@ if SERVER then
 	util.AddNetworkString( NET_NOTIFY )
 	util.AddNetworkString( NET_KILL )
 
-	--[[
-		Print a message in the chat of the target players, chat.AddText style.
-		@param target - see TeraLib.net.SendTo
-		@param ... - Colors, texts and players in any order
-	]]--
 	function TeraLib.Chat( target, ... )
 
 		net.Start( NET_CHAT )
@@ -48,12 +35,6 @@ if SERVER then
 
 	end
 
-	--[[
-		Show a notification to the target players, see the client TeraLib.Notify for data.
-		@param target - see TeraLib.net.SendTo
-		@param text string|table
-		@param data table|nil
-	]]--
 	function TeraLib.Notify( target, text, data )
 
 		net.Start( NET_NOTIFY )
@@ -63,11 +44,6 @@ if SERVER then
 
 	end
 
-	--[[
-		Remove a progress notification of the target players.
-		@param target - see TeraLib.net.SendTo
-		@param id any - progress notification id
-	]]--
 	function TeraLib.notify.Kill( target, id )
 
 		net.Start( NET_KILL )
@@ -91,11 +67,6 @@ local TYPE_SOUNDS = {
 	[ TeraLib.notify.TYPE_CLEANUP ] = GENERIC_SOUND,
 }
 
-
---[[
-	Print a message in the chat, chat.AddText style.
-	@param ... - Colors, texts (see TeraLib.lang.Format) and players in any order
-]]--
 function TeraLib.Chat( ... )
 
 	local args = { ... }
@@ -111,34 +82,14 @@ function TeraLib.Chat( ... )
 
 end
 
---[[
-	Show a notification.
-	@param text string|table - see TeraLib.lang.Format
-	@param data table|nil - optional parameters
-		- type: number - TeraLib.notify.TYPE_*, TYPE_GENERIC by default
-		- length: number - seconds on screen, 5 by default. For progress: removes it after this time
-		- style: number - TeraLib.notify.STYLE_*, STYLE_GMOD by default. The style the player chose in the appearance settings wins
-		- sound: string|false - overrides the sound of the type or style, false for no sound
-		- progress: any - id of a progress notification, shown until TeraLib.notify.Kill or length.
-			Calling Notify again with the same id updates its text and fraction
-		- fraction: number - progress bar fill 0..1, an endless running bar if omitted
-		STYLE_TERALIB only, see TeraLib.vgui.Notify:
-		- color: Color - background
-		- icon: string|IMaterial - icon on the left side
-		- avatar: Player|string - player or SteamID64, used when there is no icon
-		- onClick: function|string - called on click, a global function path string works from the server
-		- clickArgs: table - arguments for onClick
-]]--
 function TeraLib.Notify( text, data )
 
 	data = data or {}
 	local message = TeraLib.lang.Format( text )
 
-	-- The style the player chose in the appearance settings wins over the one of the addon
 	local style = TeraLib.vgui.appearance.notifyStyle
 	if style == TeraLib.notify.STYLE_AUTO then style = data.style end
 
-	-- Progress becomes a titled notification: noTimer until Kill, or timed when a length is given
 	if style == TeraLib.notify.STYLE_TERALIB then
 		TeraLib.vgui.Notify( {
 			text = message,
@@ -172,10 +123,6 @@ function TeraLib.Notify( text, data )
 
 end
 
---[[
-	Remove a progress notification of any style.
-	@param id any - progress notification id
-]]--
 function TeraLib.notify.Kill( id )
 
 	notification.Kill( id )

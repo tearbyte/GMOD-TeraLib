@@ -8,7 +8,7 @@ DRIVER.dbType = TeraLib.db.types.MYSQL
 
 DRIVER.logCategory = 'DB:MySQL'
 
--- Every attempt builds a new MySQLoo transaction, the failed one is already rolled back
+-- The failed MySQLoo transaction is already rolled back, every attempt builds a new one
 function DRIVER.transaction:Start( callback, attempts )
 
 	local driver = self.driver
@@ -53,7 +53,7 @@ end
 
 function DRIVER:Connect()
 
-	-- MySQLoo queues queries started while connecting, so they are allowed right after Connect()
+	-- MySQLoo queues queries started while connecting
 	self.connectCalled = true
 	self.connection = mysqlDriver.connect( self.host, self.user, self.pass, self.database, self.port )
 
@@ -73,7 +73,7 @@ function DRIVER:Connect()
 
 end
 
-function DRIVER:KAQuery( query, args, callback, attempts ) -- Keepalive query, tries a few times because sometime DB conn succ
+function DRIVER:KAQuery( query, args, callback, attempts ) -- Keepalive query, retries a few times
 
 	self:checkConnected()
 	if args then query = self:BuildQuery( query, args ) end
@@ -82,7 +82,7 @@ function DRIVER:KAQuery( query, args, callback, attempts ) -- Keepalive query, t
 	local queryObj = self.connection:query( query )
 	queryObj.onError = function( _, err )
 		self:retryOrFail( query, err, callback, attempts, function()
-			self:KAQuery( query, nil, callback, attempts + 1 ) -- Query is already built, args are not needed again
+			self:KAQuery( query, nil, callback, attempts + 1 )
 		end )
 	end
 
@@ -119,12 +119,11 @@ function DRIVER:Query( query, args, callback )
 
 end
 
-function DRIVER:QuerySync( query, args ) -- Really. Don't use that. This is just for cases when you're too lazy to rewrite your code
+function DRIVER:QuerySync( query, args ) -- Blocks the server, don't use it
 
 	self:checkConnected()
 	self:warnQuerySync()
 
-	-- Again. You can. But you SHOULDN'T
 	if args then query = self:BuildQuery( query, args ) end
 
 	local queryObj = self.connection:query( query )

@@ -1,23 +1,4 @@
 
---[[
-	TeraLib Window Component
-	Themed top-level window with title bar, close button, optional dragging
-	and three open/close animation styles. The 'workspace' child returned by
-	GetWorkspace() is what callers should treat as the window's content area;
-	calling :Hide(), :Show() and :Remove() on it controls the host window.
-
-	Base class: EditablePanel
-	Usage:
-		local window = vgui.Create( 'TeraLibWindow' )
-		window:SetupFromData( {
-			text = 'Hello',
-			size = { x = 600, y = 400 },
-			center = true,
-			isDraggable = true
-		} )
-		local workspace = window:GetWorkspace()
-]]--
-
 local DEFAULT_ANIM_TIME = 0.6
 local MIN_FRAME_HEIGHT_PX = 4
 local UPPER_FRAME_HEIGHT = 30
@@ -35,18 +16,7 @@ local HALF = 0.5
 
 local PANEL = {}
 
---[[
-	Window open/close animations. Each entry is invoked every Think tick while
-	the window is open or closing and is responsible for tweaking the window's
-	size and position via the 'openness' fields (opennessX, opennessY) which are
-	normalized to the [0..1] range.
-
-	1: ZEROTOFULL - uniform scale on both axes from the center.
-	2: SHUTTER    - expands width first, then height (mimics a TV shutting off).
-	3: TVLIKE     - uses ZEROTOFULL when opening and SHUTTER when closing.
-]]--
 local ANIMS = {
-	-- 1: Uniform increase/decrease
 	-- ZEROTOFULL
 	function( self )
 
@@ -78,7 +48,6 @@ local ANIMS = {
 
 	end,
 
-	-- 2: Height first, then width
 	-- SHUTTER
 	function( self )
 
@@ -116,7 +85,6 @@ local ANIMS = {
 
 	end,
 
-	-- 3: Show from first func, Hide from second
 	-- TVLIKE
 	function( self )
 
@@ -154,10 +122,6 @@ local ANIMS = {
 	end
 }
 
---[[
-	Initialize default state (animation flags, dragging variables) and build
-	the internal panels (drawWindow background and the workspace child).
-]]--
 function PANEL:Init()
 
 	self.open = false
@@ -180,7 +144,6 @@ function PANEL:Init()
 	self.workspace:SetBackgroundColor( color_transparent )
 	self.workspace:Dock( FILL )
 
-	-- Override workspace methods to control the main panel
 	self.workspace.parent = self.drawWindow
 	self.workspace.Hide = function( s ) self:WindowHide() end
 	self.workspace.Show = function( s ) self:WindowShow() end
@@ -188,24 +151,6 @@ function PANEL:Init()
 
 end
 
---[[
-	Configure the window from a data table.
-	@param data table - configuration parameters
-		- size: table {x, y} - window size in pixels
-		- pos: table {x, y} - explicit screen position
-		- center: boolean - center on screen and keep centered while animating
-		- color: Color - main background color override
-		- text: string - title text
-		- font: string - font for the title and close button
-		- noUpperFrame: boolean - skip building the title bar
-		- upperFrameColor: Color - title bar background
-		- upperFrameHeight: number - title bar height (already scaled)
-		- isDraggable: boolean - allow dragging by the title bar
-		- noPopup: boolean - skip MakePopup()
-		- anim: number - animation index (defaults to current theme's anim)
-		- animTime: number - duration of the open/close animation in seconds, at the normal animation speed of the theme
-		- dontHide: boolean - keep the window visible right after creation
-]]--
 function PANEL:SetupFromData( data )
 
 	if data.size then
@@ -226,7 +171,6 @@ function PANEL:SetupFromData( data )
 		self.center = true
 	end
 
-	-- EditablePanel has no background, drawWindow paints it
 	if data.color then self.drawWindow:SetBackgroundColor( data.color ) end
 
 	if not data.noPopup then self:MakePopup() end
@@ -244,10 +188,6 @@ function PANEL:SetupFromData( data )
 
 end
 
---[[
-	Build the title bar (upper frame), title label and close button.
-	@param data table - the SetupFromData parameters
-]]--
 function PANEL:buildUpperFrame( data )
 
 	local windX, _ = self:GetSize()
@@ -298,27 +238,14 @@ function PANEL:buildUpperFrame( data )
 
 end
 
---[[
-	Return the inner workspace panel that hosts user content.
-	@return Panel
-]]--
 function PANEL:GetWorkspace()
 	return self.workspace
 end
 
---[[
-	Return the current animation progress on each axis.
-	@return number, number - opennessX, opennessY (each in [0..1])
-]]--
 function PANEL:GetOpenness()
 	return self.opennessX, self.opennessY
 end
 
---[[
-	Force a specific animation progress without triggering a transition.
-	@param x number - opennessX value in [0..1]
-	@param y number - opennessY value in [0..1]
-]]--
 function PANEL:SetOpenness( x, y )
 
 	self.opennessX = x
@@ -326,9 +253,6 @@ function PANEL:SetOpenness( x, y )
 
 end
 
---[[
-	Start the show animation (called by workspace:Show()).
-]]--
 function PANEL:WindowShow()
 
 	self.open = true
@@ -336,16 +260,10 @@ function PANEL:WindowShow()
 
 end
 
---[[
-	Start the hide animation (called by workspace:Hide()).
-]]--
 function PANEL:WindowHide()
 	self.open = false
 end
 
---[[
-	Immediately hide the window with no animation.
-]]--
 function PANEL:HideNow()
 
 	self.open = false
@@ -354,9 +272,6 @@ function PANEL:HideNow()
 
 end
 
---[[
-	Immediately show the window fully open with no animation.
-]]--
 function PANEL:ShowNow()
 
 	self.open = true
@@ -365,10 +280,6 @@ function PANEL:ShowNow()
 
 end
 
---[[
-	Per-frame update: drives the open/close animation and applies the
-	drag-to-move behaviour when the title bar is held down.
-]]--
 function PANEL:Think()
 
 	if self.anim then

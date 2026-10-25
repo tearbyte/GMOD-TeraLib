@@ -2,7 +2,7 @@
 local DESKTOP_WINDOW_SIZE = 1
 local TWO_PI = math.pi * 2
 
--- Initialization, TeraLib.vgui itself is already created by enums.lua
+-- TeraLib.vgui is already created by enums.lua
 TeraLib.vgui.lastFrameTime = 0
 TeraLib.vgui.second = 0
 TeraLib.vgui.sineWave = 0
@@ -17,10 +17,6 @@ list.Set( 'DesktopWindows', 'teralib', {
 	init = TeraLib.vgui.ShowSettings
 } )
 
---[[
-	Load the theme and rebuild the GUI. Colors are read from the DB asynchronously, so the GUI is built a few frames later
-	@param callback function|nil - called once the GUI is rebuilt
-]]--
 local function loadGUI( callback )
 
 	TeraLib.vgui.ReloadColors( function()
@@ -43,14 +39,13 @@ local function unifiedThink()
 	TeraLib.vgui.lastFrameTime = FrameTime()
 	TeraLib.vgui.second = ( TeraLib.vgui.second + TeraLib.vgui.lastFrameTime ) % 1
 
-	-- Both lasts 1 second
 	TeraLib.vgui.sineWave = math.sin( TeraLib.vgui.second * TWO_PI ) -- -1.0 <> 1.0
 	TeraLib.vgui.pulseWave = math.abs( math.sin( TeraLib.vgui.second * math.pi ) ) -- 0.0 <> 1.0
 
 end
 
 concommand.Add( 'teralib_settings', TeraLib.vgui.ShowSettings )
--- Console command passes the player as the first argument, it isn't a callback
+-- A console command passes the player as the first argument
 concommand.Add( 'teralib_reload_gui', function() loadGUI() end )
 
 hook.Add( 'Think', 'TeraLib.vgui.UnifiedThink', unifiedThink )

@@ -4,7 +4,7 @@ local DRIVER = include( 'teralib/db/base.lua' )
 DRIVER.dbType = TeraLib.db.types.SQLITE
 DRIVER.logCategory = 'DB:SQLite'
 
--- sql.QueryTyped runs one statement per call, so the transaction is sent statement by statement
+-- sql.QueryTyped runs one statement per call
 function DRIVER.transaction:Start( callback )
 
 	local driver = self.driver
@@ -58,7 +58,7 @@ function DRIVER:KAQuery( query, args, callback )
 	self:Query( query, args, callback )
 end
 
--- SQLite runs the query right away, the callback is still called on the next frame like on MySQL
+-- The callback is still called on the next frame, like on MySQL
 function DRIVER:Query( query, args, callback )
 
 	self:checkConnected()
@@ -92,12 +92,6 @@ function DRIVER:QuerySync( query, args )
 
 end
 
---[[
-	Quote a string for a query.
-	@param str string
-	@param forceNormal boolean - quote as a value ('...'), otherwise as an identifier (`...`) like on MySQL
-	@return string
-]]--
 function DRIVER:Escape( str, forceNormal )
 
 	self:checkConnected()

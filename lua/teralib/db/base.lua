@@ -1,9 +1,9 @@
 
 local MAX_RETRIES = 5
--- Stack level of the code that called a driver method from a helper: helper -> method -> caller
+-- Stack level of the caller: helper -> method -> caller
 local CALLER_LEVEL = 3
 
--- MySQL server errors worth retrying, value is the delay in seconds before the next attempt
+-- Value is the delay in seconds before the next attempt
 local MYSQL_RETRY_REASONS = {
 	[ 'MySQL server has gone away' ] = 0.1,
 	[ 'Lost connection to MySQL server during query' ] = 0.1,
@@ -18,7 +18,6 @@ local DRIVER = {}
 DRIVER.__index = DRIVER
 DRIVER.logCategory = 'DB'
 
--- Transaction class, every driver adds its own Start( callback )
 DRIVER.transaction = {}
 DRIVER.transaction.__index = DRIVER.transaction
 
@@ -29,7 +28,7 @@ function DRIVER.transaction:AddQuery( query, args )
 
 end
 
-function DRIVER:New() -- This will FOR SURE be replaced, if everything is alright
+function DRIVER:New()
 
 	TeraLib.logger:Fatal( 'DB', 'No SQL driver connected. How did you even do that?' )
 	error( 'TeraLib FATAL: No SQL driver connected' )
@@ -45,12 +44,6 @@ end
 function DRIVER:OnConnectionSuccess()
 end
 
---[[
-	Call a function on the next frame. Synchronous drivers use it to call back
-	the same way as asynchronous ones, so the calling code works with any driver.
-	@param fn function
-	@param ... - arguments for fn
-]]--
 function DRIVER:callLater( fn, ... )
 
 	local args, count = { ... }, select( '#', ... )
@@ -58,9 +51,6 @@ function DRIVER:callLater( fn, ... )
 
 end
 
---[[
-	Raise an error if Connect() wasn't called or Disconnect() was, the same on every driver.
-]]--
 function DRIVER:checkConnected()
 
 	if self.connectCalled then return end
@@ -70,9 +60,6 @@ end
 
 local warnedQuerySyncCallers = {}
 
---[[
-	Warn once per call site that QuerySync blocks the server.
-]]--
 function DRIVER:warnQuerySync()
 
 	local info = debug.getinfo( CALLER_LEVEL, 'Sl' )
@@ -133,15 +120,6 @@ end
 function DRIVER:KAQuery()
 end
 
---[[
-	Shared error handling for MySQL KAQuery and transactions: retry if the error is
-	temporary, otherwise log it and pass it to the callback.
-	@param query string - already built SQL, for the log
-	@param err string - error message from the driver
-	@param callback function - query callback
-	@param attempts number - attempts made so far
-	@param retry function - runs the next attempt
-]]--
 function DRIVER:retryOrFail( query, err, callback, attempts, retry )
 
 	local retryTime
@@ -170,21 +148,10 @@ end
 function DRIVER:QuerySync()
 end
 
---[[
-	Create a transaction: queries added with AddQuery run all or nothing on Start.
-	@return table - transaction with AddQuery( query [, args] ) and Start( [callback] ),
-		callback( results, err ) gets the list of results of every query
-]]--
 function DRIVER:CreateTransaction()
 	return setmetatable( { driver = self, queries = {} }, self.transaction )
 end
 
---[[
-	Run the query for every set of args in one transaction.
-	@param query string
-	@param args table - list of args tables
-	@param callback function|nil - see CreateTransaction
-]]--
 function DRIVER:QueryMany( query, args, callback )
 
 	local tr = self:CreateTransaction()

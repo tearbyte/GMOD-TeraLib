@@ -19,7 +19,7 @@ hook.Add( 'PlayerDisconnected', 'TeraLib.playerInit.Cleanup', function( ply )
 	initialized[ ply:SteamID64() ] = nil
 end )
 
--- The listen server host doesn't get PlayerDisconnected on retry, every new connection starts here
+-- The listen server host doesn't get PlayerDisconnected on retry
 hook.Add( 'PlayerInitialSpawn', 'TeraLib.playerInit.Reset', function( ply )
 	initialized[ ply:SteamID64() ] = nil
 end )
