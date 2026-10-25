@@ -161,7 +161,6 @@ TeraLib.lang.en = {
 	[ 'TeraLib.Create' ] = 'Create',
 	[ 'TeraLib.About' ] = 'About TeraLib',
 	[ 'TeraLib.Wiki' ] = 'TeraLib Wiki',
-	[ 'TeraLib.ComingSoon' ] = 'Coming soon',
 	[ 'TeraLib.Explanation' ] = [[TeraLib is a Garry's Mod library that bundles unified subsystems for addon development: a shared set of themeable VGUI components, localisation, a database wrapper over SQLite/MySQL, and a logger.
 	For players this means a consistent, customisable look across every addon built on TeraLib - without replacing the stock Garry's Mod UI.
 	If you're a developer who'd like to use TeraLib in your own projects, the panel below links to the addon's Workshop page, where developer-oriented materials are collected.]],
@@ -242,7 +241,6 @@ TeraLib.lang.ru = {
 	[ 'TeraLib.Create' ] = 'Создать',
 	[ 'TeraLib.About' ] = 'О TeraLib',
 	[ 'TeraLib.Wiki' ] = 'TeraLib Wiki',
-	[ 'TeraLib.ComingSoon' ] = 'Скоро будет',
 	[ 'TeraLib.Explanation' ] = [[TeraLib - библиотека для Garry's Mod с унифицированными подсистемами для разработки аддонов: общий набор VGUI-компонентов с настраиваемыми темами, локализация, работа с базой данных поверх SQLite/MySQL и логгер.
 	Для игрока это означает единообразный и настраиваемый интерфейс во всех аддонах, использующих TeraLib, - без подмены стандартных элементов Garry's Mod.
 	Если вы разработчик и хотите использовать TeraLib в своих проектах, на панели ниже - ссылка на Workshop-страницу аддона с материалами для разработчиков.]],
@@ -323,7 +321,6 @@ TeraLib.lang.uk = {
 	[ 'TeraLib.Create' ] = 'Створити',
 	[ 'TeraLib.About' ] = 'Про TeraLib',
 	[ 'TeraLib.Wiki' ] = 'TeraLib Wiki',
-	[ 'TeraLib.ComingSoon' ] = 'Незабаром буде',
 	[ 'TeraLib.Explanation' ] = [[TeraLib - бібліотека для Garry's Mod з уніфікованими підсистемами для розробки аддонів: спільний набір VGUI-компонентів з налаштовуваними темами, локалізація, робота з базою даних поверх SQLite/MySQL та логер.
 	Для гравця це означає однаковий і налаштовуваний інтерфейс у всіх аддонах, що використовують TeraLib, - без підміни стандартних елементів Garry's Mod.
 	Якщо ви розробник і хочете використовувати TeraLib у своїх проєктах, на панелі нижче - посилання на Workshop-сторінку аддона з матеріалами для розробників.]],

@@ -12,6 +12,7 @@ local SETTINGS_HEIGHT = 800
 local ABOUT_TEXT_PADDING = 10
 local ABOUT_ICON = 'icon16/information.png'
 local ABOUT_WIKI_ICON = 'icon16/book_open.png'
+local WIKI_URL = 'https://steamcommunity.com/sharedfiles/filedetails/?id=3827099432'
 local APPEARANCE_ICON = 'icon16/palette.png'
 local PREVIEW_WIDTH = 320
 local PREVIEW_CARD_ROWS = 4
@@ -902,7 +903,7 @@ TeraLib.OnReady( 'vgui', 'TeraLib.vgui.InitSettingsCategories', function()
 	local aboutPanel = vgui.Create( 'DPanel' )
 	local aboutPadding = TeraLib.util.ScrH( ABOUT_TEXT_PADDING )
 
-	-- Not published yet
+	-- Opens the wiki if it's installed, its Workshop page otherwise
 	local wikiButton = TeraLib.vgui.ColorableButton( {
 		parent = aboutPanel,
 		dock = TOP,
@@ -910,7 +911,10 @@ TeraLib.OnReady( 'vgui', 'TeraLib.vgui.InitSettingsCategories', function()
 		dockMargin = { aboutPadding, aboutPadding, aboutPadding, 0 },
 		text = TeraLib.lang.GetPhrase( 'TeraLib.Wiki' ),
 		icon = ABOUT_WIKI_ICON,
-		DoClick = function() TeraLib.Notify( 'TeraLib.ComingSoon', { style = TeraLib.notify.STYLE_TERALIB } ) end,
+		DoClick = function()
+			if TeraLibWiki then return TeraLibWiki.Open() end
+			gui.OpenURL( WIKI_URL )
+		end,
 	} )
 
 	function aboutPanel:Paint( w, h )
