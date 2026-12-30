@@ -212,14 +212,16 @@ function PANEL:buildUpperFrame( data )
 		alignment = TITLE_ALIGNMENT_LEFT
 	} )
 
-	self.closeButton = vgui.Create( 'TeraLibColorableButton', self.upperFrame )
-	self.closeButton:SetupFromData( {
-		text = 'X',
-		font = data.font,
-		size = { x = upfY, y = upfY },
-		dock = RIGHT,
-		DoClick = function() self.workspace:Hide() end
-	} )
+	if not data.noClose then
+		self.closeButton = vgui.Create( 'TeraLibColorableButton', self.upperFrame )
+		self.closeButton:SetupFromData( {
+			text = 'X',
+			font = data.font,
+			size = { x = upfY, y = upfY },
+			dock = RIGHT,
+			DoClick = function() self.workspace:Hide() end
+		} )
+	end
 
 	if not data.isDraggable then return end
 
