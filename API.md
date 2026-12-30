@@ -13,7 +13,15 @@ Practical guides for each module are listed in [README.md](README.md#documentati
 
 Loader: `lua/autorun/!!!___teralib_init.lua`. The `lua/autorun/` files of all addons are loaded in the alphabetical order of their names; the `!!!___` prefix (`!` comes before digits, letters and `_` in ASCII) puts TeraLib first, so its API and localization are available to other addons while they load. Don't rename the file without the prefix.
 
-Module load order: shared (`lang`, `enums`, `logger`, `db`, `notify`) → server (`net`, `player_init`) → client.
+Module load order: shared (`logger`, `lang`, `enums`, `rand`, `ghosts`, `db`, `notify`) → server (`net`, `player_init`) → client.
+
+### Local additions
+
+- `TeraLib.rand.FromString( seed )` and `FromKey( seed, key )` return deterministic generators. Pass the generator as the first argument to `Int`, `Float01`, `FloatRange`, `Bool`, `Choice` or `Color`. The readiness phase is `rand`.
+- `TeraLib.ghosts.Set( name, data )` creates or updates a preview. Provide `model` and optionally `pos`, `ang`, `skin`, `color`, `material`, `bodygroups`, `poseparams` and `bonemanip`. Use `Remove( name )` or `Clear()` to release previews. The readiness phase is `ghosts`.
+- `TeraLib.me` stores the local player after `InitPostEntity`. On the client, `TeraLib.util.FormatTime( seconds, maxUnits )` displays up to two units by default.
+- `TeraLib.lang.GetPluralForm( count, lang )` selects a form. Register custom rules with `AddPluralRule( lang, rule )`. Replacing a translation logs its key and source file.
+- Window options include `noClose`. Vertical sheets support `buttonMargin` and a per-button `font`.
 
 | Name | Description |
 |---|---|
@@ -1139,7 +1147,15 @@ A branding panel with the logo, the "Powered by TeraLib" caption and a link butt
 
 Загрузчик: `lua/autorun/!!!___teralib_init.lua`. Файлы `lua/autorun/` всех аддонов загружаются по алфавиту имени файла; префикс `!!!___` (`!` идёт в ASCII раньше цифр, букв и `_`) ставит TeraLib первой, чтобы её API и локализация были доступны остальным аддонам уже при их загрузке. Не переименовывайте файл без префикса.
 
-Порядок загрузки модулей: shared (`lang`, `enums`, `logger`, `db`, `notify`) → server (`net`, `player_init`) → client.
+Порядок загрузки модулей: shared (`logger`, `lang`, `enums`, `rand`, `ghosts`, `db`, `notify`) → server (`net`, `player_init`) → client.
+
+### Локальные дополнения
+
+- `TeraLib.rand.FromString( seed )` и `FromKey( seed, key )` возвращают воспроизводимые генераторы. Передавайте генератор первым аргументом в `Int`, `Float01`, `FloatRange`, `Bool`, `Choice` или `Color`. Фаза готовности — `rand`.
+- `TeraLib.ghosts.Set( name, data )` создаёт или обновляет призрак. Укажите `model` и по необходимости `pos`, `ang`, `skin`, `color`, `material`, `bodygroups`, `poseparams` и `bonemanip`. Для удаления служат `Remove( name )` и `Clear()`. Фаза готовности — `ghosts`.
+- `TeraLib.me` хранит локального игрока после `InitPostEntity`. На клиенте `TeraLib.util.FormatTime( seconds, maxUnits )` по умолчанию выводит до двух единиц времени.
+- `TeraLib.lang.GetPluralForm( count, lang )` выбирает форму слова. Правила добавляются через `AddPluralRule( lang, rule )`. При замене перевода в журнал попадают ключ и имя файла.
+- Окно поддерживает `noClose`, вертикальные вкладки — `buttonMargin` и отдельный `font` для каждой кнопки.
 
 | Имя | Описание |
 |---|---|
