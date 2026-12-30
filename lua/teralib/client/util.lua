@@ -7,6 +7,25 @@ local BASE_CENTER_X = BASE_SCREEN_WIDTH * 0.5
 local BASE_CENTER_Y = BASE_SCREEN_HEIGHT * 0.5
 local MAX_COLOR_COMPONENT = 255
 
+local SECONDS_IN_MINUTE = 60
+local SECONDS_IN_HOUR = SECONDS_IN_MINUTE * 60
+local SECONDS_IN_DAY = SECONDS_IN_HOUR * 24
+local SECONDS_IN_MONTH = SECONDS_IN_DAY * 30
+local SECONDS_IN_YEAR = SECONDS_IN_DAY * 365
+
+local TIME_UNIT_PREFIX = 'TeraLib.Time.'
+local DEFAULT_TIME_UNITS = 2
+
+-- Порядок важен: от старшей единицы к младшей
+local TIME_UNITS = {
+	{ key = 'Year', seconds = SECONDS_IN_YEAR },
+	{ key = 'Month', seconds = SECONDS_IN_MONTH },
+	{ key = 'Day', seconds = SECONDS_IN_DAY },
+	{ key = 'Hour', seconds = SECONDS_IN_HOUR },
+	{ key = 'Minute', seconds = SECONDS_IN_MINUTE },
+	{ key = 'Second', seconds = 1 },
+}
+
 local scaleH, scaleW = ScrH() / BASE_SCREEN_HEIGHT, ScrW() / BASE_SCREEN_WIDTH
 
 hook.Add( 'OnScreenSizeChanged', 'TeraLib.util.UpdateScreenSize', function()
@@ -111,6 +130,38 @@ function TeraLib.util.HoverColor( color )
 		math.Clamp( color.b + app.buttonHover.b - app.button.b, 0, MAX_COLOR_COMPONENT ),
 		color.a
 	)
+
+end
+
+local function timeUnitPhrase( unit, value )
+	return value .. ' ' .. TeraLib.lang.GetPhrase( TIME_UNIT_PREFIX .. unit.key .. '.' .. TeraLib.lang.GetPluralForm( value ) )
+end
+
+-- Форматирует время в секундах в строку вида '2 часа 15 минут'
+-- maxUnits ограничивает количество выводимых единиц (по умолчанию 2)
+function TeraLib.util.FormatTime( seconds, maxUnits )
+
+	seconds = math.floor( seconds )
+	maxUnits = maxUnits or DEFAULT_TIME_UNITS
+
+	local parts, count = {}, 0
+
+	for _, unit in ipairs( TIME_UNITS ) do
+		if count >= maxUnits then break end
+
+		local value = math.floor( seconds / unit.seconds )
+		if value <= 0 then continue end
+
+		seconds = seconds - value * unit.seconds
+		count = count + 1
+		parts[ count ] = timeUnitPhrase( unit, value )
+	end
+
+	if count == 0 then
+		return timeUnitPhrase( TIME_UNITS[ #TIME_UNITS ], 0 )
+	end
+
+	return table.concat( parts, ' ' )
 
 end
 
