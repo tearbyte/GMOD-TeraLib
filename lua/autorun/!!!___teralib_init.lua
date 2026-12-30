@@ -42,6 +42,7 @@ local SHARED_MODULES = {
 	'logger',
 	'lang',
 	'enums',
+	'rand',
 	'db',
 	'notify'
 }
@@ -55,6 +56,7 @@ end
 
 local READY_HOOKS = {
 	loaded = 'TeraLib.Loaded',
+	rand = 'TeraLib.rand.Ready',
 	lang = 'TeraLib.lang.Ready',
 	db = 'TeraLib.db.Ready',
 	util = 'TeraLib.util.Ready',
