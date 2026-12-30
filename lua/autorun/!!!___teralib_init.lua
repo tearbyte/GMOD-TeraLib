@@ -39,9 +39,9 @@ local SERVER_MODULES = {
 }
 
 local SHARED_MODULES = {
+	'logger',
 	'lang',
 	'enums',
-	'logger',
 	'db',
 	'notify'
 }

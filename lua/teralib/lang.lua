@@ -1,6 +1,8 @@
 
 local DEFAULT_LANG = 'en'
 
+local CALLER_STACK_LEVEL = 2
+
 TeraLib.lang = {}
 TeraLib.lang.cache = {} -- Client-side cache to protect the HUD
 
@@ -43,6 +45,10 @@ function TeraLib.lang.Add( lang, keyPhrase, phrase )
 
 	TeraLib.lang[ lang ] = TeraLib.lang[ lang ] or {}
 
+	if TeraLib.lang[ lang ][ keyPhrase ] ~= nil then
+		TeraLib.logger:Warn( 'Lang', TeraLib.lang.GetPhrase( 'TeraLib.DuplicateEntry' ), keyPhrase, lang, debug.getinfo( CALLER_STACK_LEVEL, 'S' ).short_src )
+	end
+
 	TeraLib.lang[ lang ][ keyPhrase ] = phrase
 	if CLIENT then TeraLib.lang.cache = {} end
 
@@ -81,6 +87,7 @@ cvars.AddChangeCallback( 'gmod_language', function( _, _, newVal )
 end, 'TeraLib.lang.UpdateLanguage' )
 
 TeraLib.lang.en = {
+	[ 'TeraLib.DuplicateEntry' ] = 'Localization collision on key %s for language %s! Overwritten by %s',
 	[ 'TeraLib.poweredby' ] = 'Powered by TeraLib',
 	[ 'TeraLib.download' ] = 'Create your own addon with TeraLib!',
 	[ 'TeraLib.ClickToOpen' ] = '<< Press one of the buttons on the left to select a page',
@@ -171,6 +178,7 @@ TeraLib.lang.en = {
 }
 
 TeraLib.lang.ru = {
+	[ 'TeraLib.DuplicateEntry' ] = 'Обнаружена коллизия при установке локализации для ключа %s на языке %s! Перезаписано из %s',
 	[ 'TeraLib.poweredby' ] = 'Создано с помощью TeraLib',
 	[ 'TeraLib.download' ] = 'Создать свой аддон с TeraLib!',
 	[ 'TeraLib.ClickToOpen' ] = '<< Нажмите на одну из клавиш слева для выбора страницы',
@@ -261,6 +269,7 @@ TeraLib.lang.ru = {
 }
 
 TeraLib.lang.uk = {
+	[ 'TeraLib.DuplicateEntry' ] = 'Виявлено колізію при встановленні локалізації для ключа %s мовою %s! Перезаписано з %s',
 	[ 'TeraLib.poweredby' ] = 'Створено за допомогою TeraLib',
 	[ 'TeraLib.download' ] = 'Створити свій аддон з TeraLib!',
 	[ 'TeraLib.ClickToOpen' ] = '<< Натисніть на одну з кнопок ліворуч для вибору сторінки',
