@@ -10,6 +10,9 @@ local DSCROLLPANEL = baseclass.Get( 'DScrollPanel' )
 local LIST_MARGIN = { 3, 3, 2, 3 }
 local CANVAS_MARGIN = { 1, 3, 3, 3 }
 local TITLE_MARGIN = { 8, 3, 3, 5 }
+local MARGIN_X = 1
+local MARGIN_Y = 2
+local MARGIN_BOTTOM = 4
 local BUTTON_MARGIN = { 1, 1, 1, 2 }
 
 local PANEL = {}
@@ -46,6 +49,12 @@ function PANEL:SetupFromData( data )
 	}
 
 	self.buttonSize = data.buttonSize or TeraLib.util.ScrH( DEFAULT_BUTTON_HEIGHT )
+
+	self.buttonMargin = { scaleMargin( BUTTON_MARGIN ) }
+	if data.buttonMargin then
+		local x, y = data.buttonMargin[ MARGIN_X ], data.buttonMargin[ MARGIN_Y ]
+		self.buttonMargin = { x, y, x, self.buttonMargin[ MARGIN_BOTTOM ] }
+	end
 
 	self.autoWidth = not ( data.list or data.percent )
 	self.contentWidth = 0
@@ -138,7 +147,7 @@ function PANEL:measureButton( button, hasIcon )
 
 	surface.SetFont( button:GetFont() )
 	local textWidth = surface.GetTextSize( button:GetText() )
-	local marginLeft, _, marginRight = scaleMargin( BUTTON_MARGIN )
+	local marginLeft, _, marginRight = unpack( self.buttonMargin )
 
 	return textWidth + ( hasIcon and self.buttonSize or 0 ) + TeraLib.util.ScrW( BUTTON_TEXT_PADDING ) * 2 + marginLeft + marginRight
 
@@ -149,7 +158,8 @@ function PANEL:createSheetButton( buttonData, doClick )
 	local button = vgui.Create( 'TeraLibColorableButton', self.list )
 	button:SetupFromData( {
 		size = { x = self.listSize.x, y = self.buttonSize },
-		dockMargin = { scaleMargin( BUTTON_MARGIN ) },
+		dockMargin = self.buttonMargin,
+		font = buttonData.font,
 		text = buttonData.text or '',
 		icon = buttonData.icon,
 		dock = TOP,
