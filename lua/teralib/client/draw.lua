@@ -1,4 +1,7 @@
 
+local TEST_WIDTH = 400
+local TEST_HEIGHT = 600
+local TEST_PADDING = 5
 local LINE_GAP_MULTIPLIER = 1.2
 local MAX_ALPHA = 255
 local ALIGN_CENTER_MULTIPLIER = 0.5
@@ -44,3 +47,22 @@ function draw.DrawMultilineText( text, font, x, y, maxWidth, color, gap, xAlign 
 
 end
 
+concommand.Add( 'teralib_test_draw', function()
+
+	local fr = vgui.Create( 'DFrame' )
+	fr:SetSize( TEST_WIDTH, TEST_HEIGHT )
+	fr:Center()
+	fr:MakePopup()
+
+	local text = 'Этот текст должен отображать возможность TeraLib работать с текстом и автоматическим его переносом по строкам. Всё, что вы видите сейчас - это одна строка, переданная аргументом в функцию отрисовки и обработанная автоматически, никто переносы не расставлял'
+
+	local lines
+	local panel = vgui.Create( 'DPanel', fr )
+	panel:Dock( FILL )
+
+	function panel:Paint( w, h )
+		lines = lines or TeraLib.util.WrapText( text, w - TEST_PADDING - TEST_PADDING, TeraLib.vgui.DEFAULT_FONT )
+		draw.DrawCalculatedMultilineText( lines, nil, TEST_PADDING, TEST_PADDING, color_white )
+	end
+
+end )
