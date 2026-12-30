@@ -2,6 +2,13 @@
 local DEFAULT_LANG = 'en'
 
 local CALLER_STACK_LEVEL = 2
+local LAST_DIGIT = 10
+local LAST_TWO_DIGITS = 100
+-- Границы «подросткового» диапазона, который в славянских языках всегда идёт с формой many (11-14 секунд)
+local SLAVIC_TEEN_START = 11
+local SLAVIC_TEEN_END = 14
+local SLAVIC_FEW_START = 2
+local SLAVIC_FEW_END = 4
 
 TeraLib.lang = {}
 TeraLib.lang.cache = {} -- Client-side cache to protect the HUD
@@ -75,6 +82,50 @@ function TeraLib.lang.Format( text, lang )
 	end ) )
 
 end
+
+TeraLib.lang.plural = {}
+
+TeraLib.lang.PLURAL_ONE = 'one'
+TeraLib.lang.PLURAL_FEW = 'few'
+TeraLib.lang.PLURAL_MANY = 'many'
+
+local function slavicPlural( count )
+
+	local rem100 = count % LAST_TWO_DIGITS
+	if rem100 >= SLAVIC_TEEN_START and rem100 <= SLAVIC_TEEN_END then return TeraLib.lang.PLURAL_MANY end
+
+	local rem10 = count % LAST_DIGIT
+	if rem10 == 1 then return TeraLib.lang.PLURAL_ONE end
+	if rem10 >= SLAVIC_FEW_START and rem10 <= SLAVIC_FEW_END then return TeraLib.lang.PLURAL_FEW end
+
+	return TeraLib.lang.PLURAL_MANY
+
+end
+
+local function defaultPlural( count )
+	return count == 1 and TeraLib.lang.PLURAL_ONE or TeraLib.lang.PLURAL_MANY
+end
+
+function TeraLib.lang.AddPluralRule( lang, rule )
+	TeraLib.lang.plural[ lang ] = rule
+end
+
+-- Возвращает ключ формы слова ('one'/'few'/'many') для числа на указанном языке
+function TeraLib.lang.GetPluralForm( count, lang )
+
+	if SERVER and isentity( lang ) and lang:IsPlayer() then
+		lang = lang:GetInfo( 'gmod_language' )
+	end
+
+	local targetLang = isstring( lang ) and lang or TeraLib.lang.cur or DEFAULT_LANG
+	local rule = TeraLib.lang.plural[ targetLang ] or defaultPlural
+
+	return rule( count )
+
+end
+
+TeraLib.lang.AddPluralRule( 'ru', slavicPlural )
+TeraLib.lang.AddPluralRule( 'uk', slavicPlural )
 
 TeraLib.lang.cur = getCurLang()
 
