@@ -67,6 +67,10 @@ local READY_HOOKS = {
 
 local readyPhases = {}
 
+local function getReadyHook( phase )
+	return READY_HOOKS[ phase ] or 'TeraLib.Ready.' .. phase
+end
+
 function TeraLib.IsReady( phase )
 	return readyPhases[ phase ] == true
 end
@@ -74,7 +78,7 @@ end
 -- Calls fn right away for a reached phase and stays subscribed: vgui is reached again on every reload
 function TeraLib.OnReady( phase, id, fn )
 
-	hook.Add( READY_HOOKS[ phase ], id, fn )
+	hook.Add( getReadyHook( phase ), id, fn )
 	if readyPhases[ phase ] then fn() end
 
 end
@@ -82,7 +86,7 @@ end
 function TeraLib.SetReady( phase )
 
 	readyPhases[ phase ] = true
-	hook.Run( READY_HOOKS[ phase ] )
+	hook.Run( getReadyHook( phase ) )
 
 end
 

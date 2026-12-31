@@ -30,7 +30,7 @@ Module load order: shared (`logger`, `lang`, `enums`, `rand`, `ghosts`, `db`, `n
 | `TeraLib.PrintLoad( str )` | Print a line inside the loading log frame |
 | `TeraLib.OnReady( phase, id, fn )` | Subscribe to a ready phase (see below) |
 | `TeraLib.IsReady( phase )` | Whether the phase is reached |
-| `TeraLib.SetReady( phase )` | Mark the phase as reached and run its hook (internal) |
+| `TeraLib.SetReady( phase )` | Signal a named phase and notify its subscribers |
 
 ### Ready phases
 
@@ -52,10 +52,22 @@ end )
 
 The hooks are kept for compatibility, subscribing to them directly isn't recommended.
 
-> **Internals and plans.** The hook names of the phases are the local `READY_HOOKS` table in `lua/autorun/!!!___teralib_init.lua`, the flags are the local `readyPhases` there. A new phase = a line in `READY_HOOKS` + a `TeraLib.SetReady( 'name' )` call in the right place.
->
-> Right now every phase except `vgui` is reached while the files load — that's intended: thanks to the loader prefix the modules (localization in particular) are ready before other addons. When the initialization is reworked, the `SetReady` calls can be moved (for example into `Initialize`) without touching the subscribers: `OnReady` works the same in any order.
->
+#### Custom addon phases
+
+Once TeraLib has loaded, any addon can publish a phase. Use a unique, case-sensitive name such as `MyAddon.Database`. Reserve the built-in names above, plus `rand` and `ghosts`, for TeraLib. Each Lua realm tracks readiness separately.
+
+```lua
+-- Consumer, before or after the provider
+TeraLib.OnReady( 'MyAddon.Database', 'MyShop.Load', function()
+	MyShop.Load()
+end )
+
+-- Provider, after initialization
+TeraLib.SetReady( 'MyAddon.Database' )
+```
+
+Each call to `SetReady` runs subscribers again. Reusing an id replaces the previous handler for that phase. Return nil so other hooks can run. `IsReady` returns false until the first signal.
+
 > Known nuances: autorefresh of a file calling `OnReady` calls `fn` again for an already reached phase (for example, the settings tabs are duplicated until `teralib_reload_gui`); autorefresh of `!!!___teralib_init.lua` resets every flag together with the `TeraLib` table.
 
 ---
@@ -1164,7 +1176,7 @@ A branding panel with the logo, the "Powered by TeraLib" caption and a link butt
 | `TeraLib.PrintLoad( str )` | Печать строки в рамке лога загрузки |
 | `TeraLib.OnReady( phase, id, fn )` | Подписка на фазу готовности (см. ниже) |
 | `TeraLib.IsReady( phase )` | Достигнута ли фаза |
-| `TeraLib.SetReady( phase )` | Отметить фазу достигнутой и вызвать её хук (внутреннее) |
+| `TeraLib.SetReady( phase )` | Отметить готовность именованной фазы и вызвать подписчиков |
 
 ### Фазы готовности
 
@@ -1186,10 +1198,22 @@ end )
 
 Хуки сохранены для совместимости, но подписываться на них напрямую не рекомендуется.
 
-> **Устройство и планы.** Имена хуков фаз — локальная таблица `READY_HOOKS` в `lua/autorun/!!!___teralib_init.lua`, флаги — локальная `readyPhases` там же. Новая фаза = строка в `READY_HOOKS` + вызов `TeraLib.SetReady( 'имя' )` в нужном месте.
->
-> Сейчас все фазы, кроме `vgui`, достигаются прямо во время загрузки файлов — так задумано: благодаря префиксу загрузчика модули (в частности локализация) готовы раньше чужих аддонов. При переделке инициализации можно сдвигать момент вызова `SetReady` (например, в `Initialize`), не трогая подписчиков: `OnReady` работает одинаково при любом порядке.
->
+#### Собственные фазы аддонов
+
+После загрузки TeraLib любой аддон может объявить свою фазу. Выберите уникальное имя с учётом регистра, например `MyAddon.Database`. Имена из таблицы выше, а также `rand` и `ghosts`, заняты библиотекой. У клиента и сервера независимые состояния готовности.
+
+```lua
+-- Подписчик может загрузиться раньше или позже источника
+TeraLib.OnReady( 'MyAddon.Database', 'MyShop.Load', function()
+	MyShop.Load()
+end )
+
+-- Источник сообщает о завершении инициализации
+TeraLib.SetReady( 'MyAddon.Database' )
+```
+
+Каждый вызов `SetReady` повторно вызывает подписчиков. Повторная подписка с тем же идентификатором заменяет обработчик этой фазы. Возвращайте nil, чтобы не прервать вызов остальных хуков. До первого сигнала `IsReady` возвращает false.
+
 > Известные нюансы: при autorefresh файла с вызовом `OnReady` уже пройденная фаза вызовет `fn` повторно (например, вкладки настроек продублируются до `teralib_reload_gui`); autorefresh `!!!___teralib_init.lua` сбрасывает все флаги вместе с таблицей `TeraLib`.
 
 ---
