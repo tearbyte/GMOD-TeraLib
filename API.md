@@ -28,9 +28,28 @@ Module load order: shared (`logger`, `lang`, `enums`, `rand`, `ghosts`, `db`, `n
 | `TeraLib` | Global table of the library |
 | `TeraLib.WORKSHOP_ID` | Steam Workshop ID of the addon |
 | `TeraLib.PrintLoad( str )` | Print a line inside the loading log frame |
+| `TeraLib.Depends( phases, id, fn, oneShot )` | Run a callback once all dependencies are ready |
 | `TeraLib.OnReady( phase, id, fn )` | Subscribe to a ready phase (see below) |
 | `TeraLib.IsReady( phase )` | Whether the phase is reached |
 | `TeraLib.SetReady( phase )` | Signal a named phase and notify its subscribers |
+
+### Addon dependencies
+
+Pass a phase name or an array of names and a string subscription ID. If all phases are ready, `fn` runs immediately. Otherwise it runs when the last dependency becomes ready. Repeated signals for one phase cannot satisfy another dependency.
+
+By default, each subsequent signal from any listed phase calls `fn` again. Pass `true` as the fourth argument for one call per registration. All hooks for that subscription are removed before the callback runs, even if it calls `SetReady` itself.
+
+```lua
+TeraLib.Depends( { 'db', 'lang', 'MyAddon.Database' }, 'MyShop.Init', function()
+	MyShop.Init()
+end, true )
+
+TeraLib.Depends( 'vgui', 'MyShop.Menu', function()
+	MyShop.BuildMenu()
+end )
+```
+
+A string phase scopes the ID to that phase. For arrays, use a unique group ID. Registering the same group ID again replaces its entire dependency list. The compatibility wrapper `OnReady( phase, id, fn )` calls `Depends( phase, id, fn )`.
 
 ### Ready phases
 
@@ -1174,9 +1193,28 @@ A branding panel with the logo, the "Powered by TeraLib" caption and a link butt
 | `TeraLib` | Глобальная таблица библиотеки |
 | `TeraLib.WORKSHOP_ID` | ID аддона в Steam Workshop |
 | `TeraLib.PrintLoad( str )` | Печать строки в рамке лога загрузки |
+| `TeraLib.Depends( phases, id, fn, oneShot )` | Вызвать функцию после готовности всех зависимостей |
 | `TeraLib.OnReady( phase, id, fn )` | Подписка на фазу готовности (см. ниже) |
 | `TeraLib.IsReady( phase )` | Достигнута ли фаза |
 | `TeraLib.SetReady( phase )` | Отметить готовность именованной фазы и вызвать подписчиков |
+
+### Зависимости аддонов
+
+Передайте имя фазы или массив имён и строковый идентификатор подписки. Если все фазы уже готовы, `fn` вызывается сразу. Иначе первый вызов произойдёт при готовности последней зависимости. Повтор одного сигнала не заменяет недостающую зависимость.
+
+По умолчанию каждый последующий сигнал любой из этих фаз снова вызывает `fn`. Передайте `true` четвёртым аргументом для одного вызова за подписку. Все её хуки снимаются до вызова функции, даже если она сама вызывает `SetReady`.
+
+```lua
+TeraLib.Depends( { 'db', 'lang', 'MyAddon.Database' }, 'MyShop.Init', function()
+	MyShop.Init()
+end, true )
+
+TeraLib.Depends( 'vgui', 'MyShop.Menu', function()
+	MyShop.BuildMenu()
+end )
+```
+
+Для строки идентификатор действует в пределах фазы. Для массива используйте уникальный идентификатор группы. Повторная регистрация группы с тем же идентификатором заменяет весь список зависимостей. `OnReady( phase, id, fn )` сохранён для совместимости и вызывает `Depends( phase, id, fn )`.
 
 ### Фазы готовности
 
