@@ -75,12 +75,76 @@ function TeraLib.IsReady( phase )
 	return readyPhases[ phase ] == true
 end
 
--- Calls fn right away for a reached phase and stays subscribed: vgui is reached again on every reload
+local dependencyGroups = {}
+
+local function removeGroup( hookId )
+
+	for _, name in ipairs( dependencyGroups[ hookId ] ) do
+		hook.Remove( name, hookId )
+	end
+
+	dependencyGroups[ hookId ] = nil
+
+end
+
+function TeraLib.Depends( phases, id, fn, oneShot )
+
+	if type( phases ) == 'string' then
+		local name = getReadyHook( phases )
+		local callback = fn
+		if oneShot then
+			callback = function()
+				hook.Remove( name, id )
+				fn()
+			end
+		end
+
+		hook.Add( name, id, callback )
+		if readyPhases[ phases ] then callback() end
+		return
+	end
+
+	local hookId = 'TeraLib.Depends.' .. id
+	if dependencyGroups[ hookId ] then removeGroup( hookId ) end
+
+	local names = {}
+	local pending = {}
+	local remaining = 0
+
+	for _, phase in ipairs( phases ) do
+		if not readyPhases[ phase ] and not pending[ phase ] then
+			pending[ phase ] = true
+			remaining = remaining + 1
+		end
+		table.insert( names, getReadyHook( phase ) )
+	end
+
+	if oneShot and remaining == 0 then
+		fn()
+		return
+	end
+
+	dependencyGroups[ hookId ] = names
+	for index, name in ipairs( names ) do
+		local phase = phases[ index ]
+		hook.Add( name, hookId, function()
+			if pending[ phase ] then
+				pending[ phase ] = nil
+				remaining = remaining - 1
+			end
+
+			if remaining > 0 then return end
+			if oneShot then removeGroup( hookId ) end
+			fn()
+		end )
+	end
+
+	if remaining == 0 then fn() end
+
+end
+
 function TeraLib.OnReady( phase, id, fn )
-
-	hook.Add( getReadyHook( phase ), id, fn )
-	if readyPhases[ phase ] then fn() end
-
+	TeraLib.Depends( phase, id, fn )
 end
 
 function TeraLib.SetReady( phase )
